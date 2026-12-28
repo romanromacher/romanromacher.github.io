@@ -1,849 +1,1433 @@
 <!DOCTYPE html>
-<html lang="de">
+<html lang="de" data-theme="dark">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <meta name="apple-mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-status-bar-style" content="default">
-  <meta name="apple-mobile-web-app-title" content="Finanzplaner">
-  <meta name="theme-color" content="#f5f5f3">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Finanzen">
+  <meta name="theme-color" content="#0D0F11" id="theme-color">
   <link rel="manifest" href="manifest-finanz.json">
-  <title>Finanzplaner</title>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+  <title>Romans Finanzen</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <style>
-    * { box-sizing: border-box; margin: 0; padding: 0; }
-    body { background: #f5f5f3; color: #111111; font-family: 'Inter', sans-serif; min-height: 100vh; overscroll-behavior: none; }
-    input, select, button { font-family: inherit; }
-    input[type=number]::-webkit-inner-spin-button { -webkit-appearance: none; }
-    .syne { font-family: 'Inter', sans-serif; }
-    #app { max-width: 720px; margin: 0 auto; }
-
-    /* SYNC STATUS */
-    #sync-bar { position: fixed; top: 0; left: 0; right: 0; z-index: 100; text-align: center; font-size: 11px; padding: 6px; font-family: 'Inter', sans-serif; font-weight: 700; letter-spacing: 0.1em; transition: all .3s; transform: translateY(-100%); }
-    #sync-bar.show { transform: translateY(0); }
-    #sync-bar.saving { background: #f0f0ee; color: #999; }
-    #sync-bar.saved { background: #e6f9ef; color: #00C853; }
-    #sync-bar.error { background: #fae8e8; color: #E8000D; }
-
-    /* Responsive mobile */
-    @media (max-width: 480px) {
-      body { font-size: 16px; }
-      #app { padding-bottom: env(safe-area-inset-bottom); }
-      input, select, button { font-size: 16px !important; }
+    /* ───────── Designsystem ───────── */
+    :root, :root[data-theme="dark"] {
+      --bg: #0D0F11; --card: #171A1D; --surface: #202428; --border: #2C3238;
+      --text: #F4F5F7; --text2: #969DA6;
+      --accent: #86E8B5; --accent-strong: #86E8B5; --accent-text: #86E8B5; --accent-bg: #14291F; --on-accent: #0A1F15;
+      --warn: #E5BF72; --warn-bg: #2A2414;
+      --neg: #E47D7D; --neg-bg: #2A1A1A;
+      --overlay: rgba(0,0,0,.6);
+      color-scheme: dark;
     }
+    :root[data-theme="light"] {
+      --bg: #F4F5F7; --card: #FFFFFF; --surface: #EEF0F2; --border: #E0E3E7;
+      --text: #111418; --text2: #5B636C;
+      --accent: #86E8B5; --accent-strong: #3FBF88; --accent-text: #11794F; --accent-bg: #E3F6EC; --on-accent: #0A1F15;
+      --warn: #8F6500; --warn-bg: #FBF1D9;
+      --neg: #B93C3C; --neg-bg: #FBEAEA;
+      --overlay: rgba(20,24,28,.45);
+      color-scheme: light;
+    }
+    :root {
+      --s1: 4px; --s2: 8px; --s3: 12px; --s4: 16px; --s5: 20px; --s6: 24px; --s8: 32px;
+      --r-card: 16px; --r-ctl: 12px; --r-sm: 8px;
+      --font: 'Inter', -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Helvetica Neue', Arial, sans-serif;
+      --sb-w: 230px;
+      --safe-b: env(safe-area-inset-bottom, 0px);
+      --safe-t: env(safe-area-inset-top, 0px);
+      --dur: 180ms;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+    html { -webkit-text-size-adjust: 100%; }
+    body { background: var(--bg); color: var(--text); font-family: var(--font); font-size: 15px; line-height: 1.45; min-height: 100vh; min-height: 100dvh; overscroll-behavior: none; font-variant-numeric: tabular-nums; -webkit-font-smoothing: antialiased; }
+    button, input, select { font-family: inherit; font-size: inherit; color: inherit; }
+    button { cursor: pointer; background: none; border: none; }
+    .num, .kv .v, .stat .v, .big { font-variant-numeric: tabular-nums; font-feature-settings: "tnum" 1; }
+    :focus-visible { outline: 2px solid var(--accent-text); outline-offset: 2px; }
+    .ic { flex-shrink: 0; display: inline-block; vertical-align: middle; }
+    .hidden { display: none !important; }
+
+    /* ───────── Layout ───────── */
+    .shell { min-height: 100vh; min-height: 100dvh; }
+    .sidebar { position: fixed; z-index: 30; top: 0; bottom: 0; left: 0; width: var(--sb-w); background: var(--card); border-right: 1px solid var(--border); display: flex; flex-direction: column; padding: var(--s5) var(--s3) var(--s4); gap: var(--s1); }
+    .brand { display: flex; align-items: center; gap: var(--s3); padding: var(--s1) var(--s3) var(--s5); font-weight: 700; font-size: 16px; letter-spacing: -.01em; }
+    .brand .logo { width: 32px; height: 32px; border-radius: 10px; background: var(--accent-bg); color: var(--accent-text); display: grid; place-items: center; flex-shrink: 0; }
+    .nav-item { display: flex; align-items: center; gap: var(--s3); min-height: 44px; padding: 0 var(--s3); border-radius: var(--r-ctl); color: var(--text2); font-weight: 500; font-size: 14.5px; text-align: left; width: 100%; transition: background var(--dur), color var(--dur); }
+    .nav-item:hover { background: var(--surface); color: var(--text); }
+    .nav-item.active { background: var(--accent-bg); color: var(--accent-text); font-weight: 600; }
+    .sb-spacer { flex: 1; }
+    .sb-foot { padding: var(--s3) var(--s3) 0; }
+    .sb-toggle { display: none; }
+    .main { margin-left: var(--sb-w); padding: var(--s6) var(--s8) var(--s8); max-width: 1320px; }
+    .bottomnav { display: none; }
+
+    .topbar { display: flex; align-items: center; justify-content: space-between; gap: var(--s4); margin-bottom: var(--s6); flex-wrap: wrap; }
+    .topbar h1 { font-size: 28px; font-weight: 700; letter-spacing: -.02em; line-height: 1.15; }
+    .top-right { display: flex; align-items: center; gap: var(--s3); }
+    .monthnav { display: flex; align-items: center; gap: var(--s1); background: var(--card); border: 1px solid var(--border); border-radius: var(--r-ctl); padding: 3px; }
+    .monthnav .label { display: flex; align-items: center; gap: var(--s2); min-height: 40px; padding: 0 var(--s3); font-weight: 600; font-size: 14.5px; border-radius: 9px; min-width: 150px; justify-content: center; transition: background var(--dur); }
+    .monthnav .label:hover { background: var(--surface); }
+    .icon-btn { width: 44px; height: 44px; display: inline-grid; place-items: center; border-radius: 10px; color: var(--text2); transition: background var(--dur), color var(--dur); flex-shrink: 0; }
+    .icon-btn:hover { background: var(--surface); color: var(--text); }
+    .icon-btn.sm { width: 36px; height: 36px; }
+    .icon-btn.danger:hover { color: var(--neg); }
+    .top-mobile { display: none; }
+
+    .sync-ind { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: var(--text2); }
+    .sync-ind.saving { color: var(--warn); }
+    .sync-ind.error { color: var(--neg); }
+    .sync-ind.saved .ic { color: var(--accent-text); }
+
+    /* ───────── Karten & Typo ───────── */
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: var(--r-card); padding: var(--s5); min-width: 0; }
+    .card-head { display: flex; align-items: center; justify-content: space-between; gap: var(--s3); margin-bottom: var(--s4); flex-wrap: wrap; }
+    .card-title { font-size: 16px; font-weight: 600; letter-spacing: -.005em; display: flex; align-items: center; gap: var(--s2); }
+    .muted { color: var(--text2); }
+    .small { font-size: 12.5px; }
+    .label-s { font-size: 12.5px; color: var(--text2); font-weight: 500; }
+    .stack { display: flex; flex-direction: column; gap: var(--s4); }
+    .grid2, .grid3, .grid4, .cols2 { display: grid; gap: var(--s4); }
+    .grid2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .grid3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .grid4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    .cols2 { grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); align-items: start; }
+
+    .hero .big { font-size: clamp(34px, 5.2vw, 44px); font-weight: 700; letter-spacing: -.03em; line-height: 1.05; }
+    .hero .goal { font-size: 15px; color: var(--text2); }
+    .progress { height: 8px; background: var(--surface); border-radius: 99px; overflow: hidden; margin: var(--s5) 0 var(--s3); }
+    .progress > i { display: block; height: 100%; background: var(--accent-strong); border-radius: 99px; transition: width .4s ease; }
+    .hero-meta { display: flex; flex-wrap: wrap; gap: var(--s2) var(--s6); font-size: 13.5px; color: var(--text2); }
+    .hero-meta b { color: var(--text); font-weight: 600; }
+
+    .stat { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+    .stat .l { font-size: 13px; color: var(--text2); font-weight: 500; display: flex; align-items: center; gap: var(--s2); }
+    .stat .v { font-size: clamp(22px, 2.6vw, 28px); font-weight: 700; letter-spacing: -.02em; line-height: 1.1; overflow-wrap: anywhere; }
+    .stat .s { font-size: 12.5px; color: var(--text2); }
+    .chip { width: 32px; height: 32px; border-radius: 10px; display: grid; place-items: center; background: var(--surface); color: var(--text2); flex-shrink: 0; }
+    .chip.green { background: var(--accent-bg); color: var(--accent-text); }
+    .chip.warn { background: var(--warn-bg); color: var(--warn); }
+    .chip.neg { background: var(--neg-bg); color: var(--neg); }
+    button.card { text-align: left; width: 100%; transition: border-color var(--dur), background var(--dur); }
+    button.card:hover { border-color: var(--text2); }
+    .card.accent { border-color: color-mix(in srgb, var(--accent) 35%, var(--border)); }
+    .pos { color: var(--accent-text); } .neg { color: var(--neg); } .warnc { color: var(--warn); }
+
+    .kv { display: flex; justify-content: space-between; align-items: baseline; gap: var(--s4); padding: 11px 0; border-bottom: 1px solid var(--border); font-size: 14.5px; }
+    .kv:last-child { border-bottom: none; }
+    .kv .k { color: var(--text2); display: flex; align-items: center; gap: 6px; min-width: 0; }
+    .kv .v { font-weight: 600; text-align: right; white-space: nowrap; }
+    .kv.sum { margin-top: var(--s1); border-top: 1px solid var(--border); border-bottom: none; padding-top: var(--s4); }
+    .kv.sum .k { color: var(--text); font-weight: 600; }
+    .result { margin-top: var(--s4); background: var(--surface); border-radius: 14px; padding: var(--s4) var(--s5); display: flex; justify-content: space-between; align-items: center; gap: var(--s3); flex-wrap: wrap; }
+    .result .k { font-weight: 600; font-size: 14.5px; }
+    .result .v { font-size: clamp(26px, 3.6vw, 34px); font-weight: 700; letter-spacing: -.025em; white-space: nowrap; }
+    .note { font-size: 12.5px; color: var(--text2); margin-top: var(--s3); display: flex; gap: var(--s2); align-items: flex-start; }
+
+    /* Jahresdiagramm */
+    .ychart { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 6px; align-items: end; height: 170px; position: relative; padding-top: 8px; }
+    .ycol { display: flex; flex-direction: column; justify-content: flex-end; align-items: stretch; height: 100%; min-width: 0; cursor: pointer; border-radius: 8px; }
+    .ycol:hover .ybar { filter: brightness(1.15); }
+    .ybars { flex: 1; display: flex; flex-direction: column; justify-content: flex-end; position: relative; }
+    .ybar { width: 100%; border-radius: 6px 6px 2px 2px; min-height: 3px; transition: height .3s ease; }
+    .ybar.conf { background: var(--accent-strong); }
+    .ybar.pot { background: var(--warn); opacity: .55; border-radius: 6px 6px 0 0; }
+    .ybar.conf.part { background: color-mix(in srgb, var(--accent-strong) 55%, var(--surface)); }
+    .ybar.empty { background: var(--surface); }
+    .ylabel { text-align: center; font-size: 11.5px; color: var(--text2); padding: 6px 0 2px; font-weight: 500; }
+    .ycol.sel .ylabel { color: var(--text); font-weight: 700; }
+    .ycol.sel { background: var(--surface); }
+    .ycol.future .ybar { opacity: .5; }
+    .yline { position: absolute; left: 0; right: 0; border-top: 1px dashed var(--text2); opacity: .55; pointer-events: none; }
+    .ylegend { display: flex; flex-wrap: wrap; gap: var(--s2) var(--s4); font-size: 12.5px; color: var(--text2); margin-top: var(--s3); align-items: center; }
+    .ylegend i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
+
+    /* ───────── Listen / Tabellen ───────── */
+    .tbl { display: flex; flex-direction: column; }
+    .thead, .trow { display: grid; grid-template-columns: var(--cols); gap: var(--s3); align-items: center; padding: 0 var(--s2); }
+    .thead { font-size: 12px; color: var(--text2); font-weight: 500; padding-bottom: var(--s2); border-bottom: 1px solid var(--border); }
+    .trow { min-height: 56px; border-bottom: 1px solid var(--border); padding-top: 8px; padding-bottom: 8px; border-radius: 0; }
+    .trow:last-child { border-bottom: none; }
+    .trow:hover { background: color-mix(in srgb, var(--surface) 55%, transparent); }
+    .trow .c-main { min-width: 0; }
+    .trow .name { font-weight: 600; font-size: 14.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .trow .sub { font-size: 12.5px; color: var(--text2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .trow .c-amt { text-align: right; font-weight: 600; white-space: nowrap; }
+    .trow .c-num { text-align: right; white-space: nowrap; }
+    .trow .c-act { display: flex; justify-content: flex-end; gap: 2px; }
+    .trow.off .name, .trow.off .c-amt { color: var(--text2); }
+    .empty { text-align: center; padding: var(--s8) var(--s4); color: var(--text2); font-size: 14px; }
+    .badge { display: inline-flex; align-items: center; gap: 5px; font-size: 12px; font-weight: 600; padding: 3px 9px; border-radius: 99px; background: var(--surface); color: var(--text2); white-space: nowrap; }
+    .badge.green { background: var(--accent-bg); color: var(--accent-text); }
+    .badge.warn { background: var(--warn-bg); color: var(--warn); }
+    .badge.neg { background: var(--neg-bg); color: var(--neg); }
+
+    .check { width: 28px; height: 28px; border-radius: 50%; border: 1.5px solid var(--border); display: grid; place-items: center; color: transparent; transition: all var(--dur); background: transparent; }
+    .check:hover { border-color: var(--accent-text); }
+    .check.on { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+    .check-wrap { width: 44px; height: 44px; display: grid; place-items: center; margin-left: -8px; }
+
+    .seg { display: inline-flex; background: var(--surface); border-radius: var(--r-ctl); padding: 3px; gap: 2px; max-width: 100%; }
+    .seg button { min-height: 38px; padding: 0 var(--s4); border-radius: 9px; font-weight: 600; font-size: 14px; color: var(--text2); display: inline-flex; align-items: center; gap: 7px; transition: all var(--dur); white-space: nowrap; }
+    .seg button.on { background: var(--card); color: var(--text); box-shadow: 0 0 0 1px var(--border); }
+    .seg button:hover:not(.on) { color: var(--text); }
+
+    /* ───────── Buttons & Formulare ───────── */
+    .btn { display: inline-flex; align-items: center; justify-content: center; gap: var(--s2); min-height: 44px; padding: 0 var(--s5); border-radius: var(--r-ctl); font-weight: 600; font-size: 14.5px; transition: filter var(--dur), background var(--dur), border-color var(--dur); white-space: nowrap; }
+    .btn.primary { background: var(--accent); color: var(--on-accent); }
+    .btn.primary:hover { filter: brightness(1.07); }
+    .btn.secondary { background: var(--surface); color: var(--text); border: 1px solid var(--border); }
+    .btn.secondary:hover { border-color: var(--text2); }
+    .btn.danger { background: var(--neg-bg); color: var(--neg); border: 1px solid transparent; }
+    .btn.danger:hover { border-color: var(--neg); }
+    .btn.sm { min-height: 38px; padding: 0 var(--s4); font-size: 13.5px; }
+    .btn.block { width: 100%; }
+
+    .field { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+    .field > label, .field > .lbl { font-size: 13px; font-weight: 500; color: var(--text2); display: flex; align-items: center; gap: 6px; }
+    .input, .select { width: 100%; min-height: 46px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-ctl); padding: 0 var(--s4); color: var(--text); font-size: 16px; transition: border-color var(--dur); -webkit-appearance: none; appearance: none; }
+    .input:focus, .select:focus { outline: none; border-color: var(--accent-text); }
+    .input.err { border-color: var(--neg); }
+    .select { background-image: linear-gradient(45deg, transparent 50%, var(--text2) 50%), linear-gradient(135deg, var(--text2) 50%, transparent 50%); background-position: calc(100% - 20px) 50%, calc(100% - 14px) 50%; background-size: 6px 6px, 6px 6px; background-repeat: no-repeat; padding-right: 36px; }
+    input[type=number]::-webkit-inner-spin-button, input[type=number]::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+    input[type=number] { -moz-appearance: textfield; }
+    .input[type=date], .input[type=month] { min-height: 46px; }
+    .field .hint { font-size: 12px; color: var(--text2); }
+    .check-field { display: flex; align-items: center; gap: var(--s3); min-height: 44px; cursor: pointer; font-size: 14.5px; }
+    .check-field .box { width: 22px; height: 22px; border-radius: 7px; border: 1.5px solid var(--border); display: grid; place-items: center; color: transparent; transition: all var(--dur); flex-shrink: 0; background: var(--surface); }
+    .check-field.on .box { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+    .form-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s4); }
+    .form-grid .full { grid-column: 1 / -1; }
+    .field .seg { display: flex; width: 100%; }
+    .field .seg button { flex: 1; justify-content: center; }
+    .preview { background: var(--surface); border-radius: var(--r-ctl); padding: var(--s3) var(--s4); font-size: 13.5px; }
+    .preview .kv { padding: 6px 0; font-size: 13.5px; }
+
+    .tip { position: relative; display: inline-grid; place-items: center; color: var(--text2); cursor: help; }
+    .tip::after { content: attr(data-tip); position: absolute; bottom: calc(100% + 8px); left: 50%; transform: translateX(-50%); width: max-content; max-width: 240px; background: var(--text); color: var(--bg); font-size: 12px; font-weight: 500; line-height: 1.4; padding: 8px 10px; border-radius: 8px; display: none; pointer-events: none; z-index: 60; white-space: normal; text-align: left; }
+    .tip:hover::after, .tip:focus::after { display: block; }
+
+    /* ───────── Modal / Bottom Sheet ───────── */
+    #modal-root { position: relative; z-index: 100; }
+    .overlay { position: fixed; inset: 0; background: var(--overlay); display: flex; align-items: center; justify-content: center; padding: var(--s6); animation: fade var(--dur) ease; }
+    .sheet { background: var(--card); border: 1px solid var(--border); border-radius: 20px; width: 100%; max-width: 500px; max-height: 90vh; max-height: 90dvh; display: flex; flex-direction: column; animation: pop var(--dur) ease; overflow: hidden; }
+    .sheet.wide { max-width: 560px; }
+    .sheet-head { display: flex; align-items: center; justify-content: space-between; gap: var(--s3); padding: var(--s5) var(--s5) var(--s3); }
+    .sheet-head h2 { font-size: 19px; font-weight: 700; letter-spacing: -.015em; }
+    .sheet-body { padding: var(--s2) var(--s5) var(--s5); overflow-y: auto; display: flex; flex-direction: column; gap: var(--s4); -webkit-overflow-scrolling: touch; }
+    .sheet-foot { display: flex; gap: var(--s3); padding: var(--s3) var(--s5) calc(var(--s5) + 0px); border-top: 1px solid var(--border); }
+    .sheet-foot .btn { flex: 1; }
+    .picker-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--s2); }
+    .picker-grid button { min-height: 48px; border-radius: var(--r-ctl); background: var(--surface); font-weight: 600; font-size: 14.5px; transition: all var(--dur); }
+    .picker-grid button:hover { background: var(--border); }
+    .picker-grid button.on { background: var(--accent); color: var(--on-accent); }
+    .picker-grid button.now { box-shadow: inset 0 0 0 1.5px var(--accent-text); }
+    .picker-year { display: flex; align-items: center; justify-content: space-between; font-weight: 700; font-size: 17px; }
+    @keyframes fade { from { opacity: 0; } to { opacity: 1; } }
+    @keyframes pop { from { opacity: 0; transform: translateY(8px) scale(.98); } to { opacity: 1; transform: none; } }
+    @keyframes slide { from { transform: translateY(40px); opacity: .6; } to { transform: none; opacity: 1; } }
+
+    .banner { background: var(--warn-bg); color: var(--warn); border-radius: var(--r-ctl); padding: var(--s3) var(--s4); font-size: 13.5px; display: flex; gap: var(--s3); align-items: flex-start; margin-bottom: var(--s4); }
+    .toast { position: fixed; left: 50%; bottom: calc(24px + var(--safe-b)); transform: translateX(-50%); background: var(--text); color: var(--bg); padding: 10px 16px; border-radius: 12px; font-weight: 600; font-size: 13.5px; z-index: 200; animation: fade var(--dur) ease; }
+
+    /* ───────── iPad (768–1199): kompakte Seitenleiste ───────── */
+    @media (min-width: 768px) and (max-width: 1199px) {
+      :root { --sb-w: 76px; }
+      .sidebar { padding-left: 10px; padding-right: 10px; transition: width var(--dur) ease; }
+      .sidebar .nav-item { justify-content: center; padding: 0; }
+      .sidebar .nav-item span, .sidebar .brand span.t, .sidebar .sb-foot .sync-ind .t { display: none; }
+      .sidebar .brand { justify-content: center; padding-left: 0; padding-right: 0; }
+      .sb-toggle { display: grid; place-items: center; width: 100%; min-height: 40px; color: var(--text2); border-radius: var(--r-ctl); margin-top: var(--s2); }
+      .sb-toggle:hover { background: var(--surface); color: var(--text); }
+      .sidebar.open { width: 230px; box-shadow: 0 0 0 100vmax var(--overlay); }
+      .sidebar.open .nav-item { justify-content: flex-start; padding: 0 var(--s3); }
+      .sidebar.open .nav-item span, .sidebar.open .brand span.t, .sidebar.open .sb-foot .sync-ind .t { display: inline; }
+      .sidebar.open .brand { justify-content: flex-start; padding-left: var(--s3); }
+      .main { padding: var(--s6) var(--s6) var(--s8); }
+      .grid4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .cols2 { grid-template-columns: minmax(0, 1fr); }
+    }
+
+    /* ───────── iPhone (<768): Tabbar unten ───────── */
+    @media (max-width: 767px) {
+      .sidebar, .top-desktop { display: none; }
+      .main { margin-left: 0; padding: calc(var(--s3) + var(--safe-t)) var(--s4) calc(88px + var(--safe-b)); }
+      .bottomnav { display: grid; grid-template-columns: repeat(5, 1fr); position: fixed; left: 0; right: 0; bottom: 0; z-index: 30; background: color-mix(in srgb, var(--card) 94%, transparent); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); border-top: 1px solid var(--border); padding: 6px 4px calc(6px + var(--safe-b)); }
+      .bn-item { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; min-height: 48px; border-radius: 10px; color: var(--text2); font-size: 10.5px; font-weight: 600; min-width: 0; }
+      .bn-item.active { color: var(--accent-text); }
+      .top-mobile { display: block; margin-bottom: var(--s4); }
+      .tm-row { display: flex; align-items: center; justify-content: space-between; gap: var(--s3); min-height: 44px; }
+      .tm-row h1 { font-size: 24px; font-weight: 700; letter-spacing: -.02em; }
+      .top-mobile .monthnav { width: 100%; justify-content: space-between; margin-top: var(--s2); }
+      .top-mobile .monthnav .label { flex: 1; min-width: 0; }
+      .grid4 { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s3); }
+      .grid3 { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s3); }
+      .grid3 > :last-child:nth-child(odd) { grid-column: 1 / -1; }
+      .cols2 { grid-template-columns: minmax(0, 1fr); }
+      .card { padding: var(--s4); border-radius: 16px; }
+      .stat .v { font-size: 22px; }
+
+      /* Tabellen werden zu Listen */
+      .thead { display: none; }
+      .trow { grid-template-columns: minmax(0, 1fr) auto !important; grid-template-areas: "main amt" "meta act"; gap: 2px var(--s3); padding: 10px 0; }
+      .trow .c-main { grid-area: main; }
+      .trow .c-amt { grid-area: amt; align-self: start; padding-top: 2px; }
+      .trow .c-meta { grid-area: meta; display: flex; align-items: center; gap: var(--s2); flex-wrap: wrap; min-width: 0; }
+      .trow .c-act { grid-area: act; }
+      .trow .c-desk { display: none; }
+      .trow .c-lead { grid-area: main; }
+      .trow.has-check { grid-template-columns: 44px minmax(0, 1fr) auto !important; grid-template-areas: "chk main amt" "chk meta act"; }
+      .trow.has-check .c-chk { grid-area: chk; align-self: center; }
+
+      /* Sheets als Bottom Sheet */
+      .overlay { align-items: flex-end; padding: 0; }
+      .sheet { max-width: none; border-radius: 22px 22px 0 0; max-height: 94dvh; animation: slide 220ms ease; border-bottom: none; }
+      .sheet-foot { padding-bottom: calc(var(--s4) + var(--safe-b)); }
+      .form-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s3); }
+      .hero .big { font-size: 38px; }
+      .ychart { height: 140px; gap: 4px; }
+    }
+    @media (max-width: 380px) { .form-grid { grid-template-columns: minmax(0, 1fr); } .stat .v { font-size: 20px; } }
+    @media (min-width: 768px) {
+      .trow .c-meta { display: contents; }
+      .top-mobile { display: none; }
+    }
+    @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+
+    /* Feinschliff */
+    .m-only { display: none; }
+    .ychart { height: auto; padding-top: 0; align-items: stretch; }
+    .ycol { height: auto; padding: 4px 2px 0; }
+    .yplot { display: flex; flex-direction: column; justify-content: flex-end; gap: 2px; height: var(--H, 136px); }
+    .ylabel { height: 28px; }
+    .yline { left: 0; right: 0; }
+    .thead.keep { display: grid; }
+    .trow .c-meta .badge { justify-self: start; }
+    @media (max-width: 767px) {
+      .m-only { display: block; }
+      .c-meta .m-only { display: inline; }
+      .trow.plain { grid-template-columns: var(--cols) !important; grid-template-areas: none; padding: 12px 0; }
+      .top-mobile .sync-ind .t { display: none; }
+      .trow .c-main .name { white-space: normal; }
+    }
+    @media (max-width: 767px) {
+      .tip::after { position: fixed; left: 16px; right: 16px; bottom: calc(92px + var(--safe-b)); transform: none; width: auto; max-width: none; font-size: 13px; }
+      .trow.compact { grid-template-columns: minmax(0, 1fr) auto auto !important; grid-template-areas: "main amt act"; align-items: center; gap: 0 var(--s2); padding: 6px 0; }
+      .trow.compact .c-amt { padding-top: 0; align-self: center; }
+    }
+    html, body { overflow-x: hidden; }
+
   </style>
 </head>
 <body>
-<div id="sync-bar">Gespeichert ✓</div>
-<div id="app">Lädt...</div>
+<div id="app" class="shell">Lädt…</div>
+<div id="modal-root"></div>
 
 <script>
+const ICONS = {"layout-dashboard": "<rect width=\"7\" height=\"9\" x=\"3\" y=\"3\" rx=\"1\" /> <rect width=\"7\" height=\"5\" x=\"14\" y=\"3\" rx=\"1\" /> <rect width=\"7\" height=\"9\" x=\"14\" y=\"12\" rx=\"1\" /> <rect width=\"7\" height=\"5\" x=\"3\" y=\"16\" rx=\"1\" />", "briefcase-business": "<path d=\"M12 12h.01\" /> <path d=\"M16 6V4a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v2\" /> <path d=\"M22 13a18.15 18.15 0 0 1-20 0\" /> <rect width=\"20\" height=\"14\" x=\"2\" y=\"6\" rx=\"2\" />", "receipt-text": "<path d=\"M13 16H8\" /> <path d=\"M14 8H8\" /> <path d=\"M16 12H8\" /> <path d=\"M4 3a1 1 0 0 1 1-1 1.3 1.3 0 0 1 .7.2l.933.6a1.3 1.3 0 0 0 1.4 0l.934-.6a1.3 1.3 0 0 1 1.4 0l.933.6a1.3 1.3 0 0 0 1.4 0l.933-.6a1.3 1.3 0 0 1 1.4 0l.934.6a1.3 1.3 0 0 0 1.4 0l.933-.6A1.3 1.3 0 0 1 19 2a1 1 0 0 1 1 1v18a1 1 0 0 1-1 1 1.3 1.3 0 0 1-.7-.2l-.933-.6a1.3 1.3 0 0 0-1.4 0l-.934.6a1.3 1.3 0 0 1-1.4 0l-.933-.6a1.3 1.3 0 0 0-1.4 0l-.933.6a1.3 1.3 0 0 1-1.4 0l-.934-.6a1.3 1.3 0 0 0-1.4 0l-.933.6a1.3 1.3 0 0 1-.7.2 1 1 0 0 1-1-1z\" />", "wallet": "<path d=\"M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1\" /> <path d=\"M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4\" />", "landmark": "<path d=\"M10 18v-7\" /> <path d=\"M11.119 2.205a2 2 0 0 1 1.762 0l7.84 3.846A.5.5 0 0 1 20.5 7h-17a.5.5 0 0 1-.22-.949z\" /> <path d=\"M14 18v-7\" /> <path d=\"M18 18v-7\" /> <path d=\"M3 22h18\" /> <path d=\"M6 18v-7\" />", "settings": "<path d=\"M9.671 4.136a2.34 2.34 0 0 1 4.659 0 2.34 2.34 0 0 0 3.319 1.915 2.34 2.34 0 0 1 2.33 4.033 2.34 2.34 0 0 0 0 3.831 2.34 2.34 0 0 1-2.33 4.033 2.34 2.34 0 0 0-3.319 1.915 2.34 2.34 0 0 1-4.659 0 2.34 2.34 0 0 0-3.32-1.915 2.34 2.34 0 0 1-2.33-4.033 2.34 2.34 0 0 0 0-3.831A2.34 2.34 0 0 1 6.35 6.051a2.34 2.34 0 0 0 3.319-1.915\" /> <circle cx=\"12\" cy=\"12\" r=\"3\" />", "arrow-up-right": "<path d=\"M7 7h10v10\" /> <path d=\"M7 17 17 7\" />", "arrow-down-left": "<path d=\"M17 7 7 17\" /> <path d=\"M17 17H7V7\" />", "circle-check": "<circle cx=\"12\" cy=\"12\" r=\"10\" /> <path d=\"m16 9-5.5 5.5L8 12\" />", "clock": "<circle cx=\"12\" cy=\"12\" r=\"10\" /> <path d=\"M12 6v6l4 2\" />", "plus": "<path d=\"M5 12h14\" /> <path d=\"M12 5v14\" />", "pencil": "<path d=\"M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z\" /> <path d=\"m15 5 4 4\" />", "trash-2": "<path d=\"M10 11v6\" /> <path d=\"M14 11v6\" /> <path d=\"M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6\" /> <path d=\"M3 6h18\" /> <path d=\"M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2\" />", "calendar-days": "<path d=\"M8 2v3\" /> <path d=\"M16 2v3\" /> <rect x=\"3\" y=\"3\" width=\"18\" height=\"18\" rx=\"2\" /> <path d=\"M3 9h18\" /> <path d=\"M8 13h.01\" /> <path d=\"M12 13h.01\" /> <path d=\"M16 13h.01\" /> <path d=\"M8 17h.01\" /> <path d=\"M12 17h.01\" /> <path d=\"M16 17h.01\" />", "chart-no-axes-column": "<path d=\"M5 21v-6\" /> <path d=\"M12 21V3\" /> <path d=\"M19 21V9\" />", "trending-up": "<path d=\"M16 7h6v6\" /> <path d=\"m22 7-8.5 8.5-5-5L2 17\" />", "cloud-check": "<path d=\"m17 15-5.5 5.5L9 18\" /> <path d=\"M5.516 16.07A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 3.501 7.327\" />", "moon": "<path d=\"M20.985 12.486a9 9 0 1 1-9.473-9.472c.405-.022.617.46.402.803a6 6 0 0 0 8.268 8.268c.344-.215.825-.004.803.401\" />", "sun": "<circle cx=\"12\" cy=\"12\" r=\"4\" /> <path d=\"M12 2v2\" /> <path d=\"M12 20v2\" /> <path d=\"m4.93 4.93 1.41 1.41\" /> <path d=\"m17.66 17.66 1.41 1.41\" /> <path d=\"M2 12h2\" /> <path d=\"M20 12h2\" /> <path d=\"m6.34 17.66-1.41 1.41\" /> <path d=\"m19.07 4.93-1.41 1.41\" />", "chevron-left": "<path d=\"m15 18-6-6 6-6\" />", "chevron-right": "<path d=\"m9 18 6-6-6-6\" />", "x": "<path d=\"M18 6 6 18\" /> <path d=\"m6 6 12 12\" />", "info": "<circle cx=\"12\" cy=\"12\" r=\"10\" /> <path d=\"M12 16v-4\" /> <path d=\"M12 8h.01\" />", "repeat": "<path d=\"m17 2 4 4-4 4\" /> <path d=\"M3 11v-1a4 4 0 0 1 4-4h14\" /> <path d=\"m7 22-4-4 4-4\" /> <path d=\"M21 13v1a4 4 0 0 1-4 4H3\" />", "download": "<path d=\"M12 15V3\" /> <path d=\"M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4\" /> <path d=\"m7 10 5 5 5-5\" />", "upload": "<path d=\"M12 3v12\" /> <path d=\"m17 8-5-5-5 5\" /> <path d=\"M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4\" />", "cloud-off": "<path d=\"M10.94 5.274A7 7 0 0 1 15.71 10h1.79a4.5 4.5 0 0 1 4.222 6.057\" /> <path d=\"M18.796 18.81A4.5 4.5 0 0 1 17.5 19H9A7 7 0 0 1 5.79 5.78\" /> <path d=\"m2 2 20 20\" />", "circle": "<circle cx=\"12\" cy=\"12\" r=\"10\" />", "check": "<path d=\"M20 6 9 17l-5-5\" />"};
+
+// ───────── DOM-Helfer ─────────
+function h(tag, attrs, ...children) {
+  const el = document.createElement(tag);
+  let value;
+  if (attrs) for (const [k, v] of Object.entries(attrs)) {
+    if (v == null || v === false) continue;
+    if (k === 'class') el.className = v;
+    else if (k === 'style' && typeof v === 'object') { for (const [sk, sv] of Object.entries(v)) { if (sk.startsWith('--')) el.style.setProperty(sk, sv); else el.style[sk] = sv; } }
+    else if (k.startsWith('on')) el.addEventListener(k.slice(2).toLowerCase(), v);
+    else if (k === 'value') value = v;
+    else if (v === true) el.setAttribute(k, '');
+    else el.setAttribute(k, v);
+  }
+  children.flat(Infinity).forEach(c => { if (c == null || c === false) return; el.appendChild(c instanceof Node ? c : document.createTextNode(String(c))); });
+  if (value !== undefined) el.value = value;
+  return el;
+}
+function icon(name, size = 18) {
+  const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  s.setAttribute('class', 'ic'); s.setAttribute('width', size); s.setAttribute('height', size);
+  s.setAttribute('viewBox', '0 0 24 24'); s.setAttribute('fill', 'none'); s.setAttribute('stroke', 'currentColor');
+  s.setAttribute('stroke-width', '1.75'); s.setAttribute('stroke-linecap', 'round'); s.setAttribute('stroke-linejoin', 'round');
+  s.setAttribute('aria-hidden', 'true');
+  s.innerHTML = ICONS[name] || '';
+  return s;
+}
+const tip = text => h('span', { class: 'tip', 'data-tip': text, tabindex: '0', role: 'img', 'aria-label': text }, icon('info', 14));
+function iconBtn(name, label, onClick, cls = '') {
+  return h('button', { class: 'icon-btn sm ' + cls, title: label, 'aria-label': label, onClick }, icon(name, 17));
+}
+function toast(msg) {
+  const t = h('div', { class: 'toast', role: 'status' }, msg);
+  document.body.appendChild(t); setTimeout(() => t.remove(), 2400);
+}
+
+// ───────── Modal / Bottom Sheet ─────────
+const modals = [];
+function openModal(build, opts = {}) {
+  const prevFocus = document.activeElement;
+  const overlay = h('div', { class: 'overlay', onMousedown: e => { if (e.target === overlay) close(); } });
+  const sheet = h('div', { class: 'sheet' + (opts.wide ? ' wide' : ''), role: 'dialog', 'aria-modal': 'true' });
+  overlay.appendChild(sheet);
+  function close(result) {
+    const i = modals.indexOf(api); if (i >= 0) modals.splice(i, 1);
+    overlay.remove();
+    if (!modals.length) document.body.style.overflow = '';
+    try { prevFocus && prevFocus.focus && prevFocus.focus({ preventScroll: true }); } catch (e) {}
+    if (opts.onClose) opts.onClose(result);
+  }
+  const api = { close, sheet, overlay };
+  modals.push(api);
+  build(sheet, close);
+  document.getElementById('modal-root').appendChild(overlay);
+  document.body.style.overflow = 'hidden';
+  if (window.innerWidth >= 768) { const f = sheet.querySelector('input:not([type=checkbox]), select'); if (f) setTimeout(() => f.focus(), 30); }
+  return api;
+}
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && modals.length) modals[modals.length - 1].close(); });
+
+function sheetHead(title, close) {
+  return h('div', { class: 'sheet-head' }, h('h2', {}, title), h('button', { class: 'icon-btn sm', 'aria-label': 'Schließen', onClick: () => close() }, icon('x', 18)));
+}
+
+// Bestätigungsdialog → Promise<value|null>
+function confirmDialog({ title, text, actions }) {
+  return new Promise(resolve => {
+    let done = false;
+    openModal((sheet, close) => {
+      const fin = v => { done = true; close(v); };
+      sheet.append(sheetHead(title, () => fin(null)),
+        h('div', { class: 'sheet-body' }, h('p', { class: 'muted', style: { fontSize: '14.5px' } }, text)),
+        h('div', { class: 'sheet-foot', style: { flexWrap: 'wrap' } },
+          h('button', { class: 'btn secondary', onClick: () => fin(null) }, 'Abbrechen'),
+          ...actions.map(a => h('button', { class: 'btn ' + (a.kind || 'danger'), onClick: () => fin(a.value) }, a.label))));
+    }, { onClose: v => resolve(done ? v : null) });
+  });
+}
+const confirmDelete = (what, extra) => confirmDialog({ title: 'Wirklich löschen?', text: `${what} wird gelöscht.${extra ? ' ' + extra : ''}`, actions: [{ label: 'Löschen', kind: 'danger', value: true }] });
+
+// ───────── Formular-Builder ─────────
+// fields: [{key,label|fn,type:'text|number|date|month|select|checkbox|seg',options:[{v,l}],half,required,show(vals),hint,placeholder}]
+function openForm({ title, fields, values, submitLabel = 'Speichern', onSubmit, preview, onDelete, intro }) {
+  const vals = { ...values };
+  const wrappers = [];
+  openModal((sheet, close) => {
+    const grid = h('div', { class: 'form-grid' });
+    fields.forEach(f => {
+      const wrap = h('div', { class: 'field' + (f.half ? '' : ' full') });
+      const lblEl = h('label', {}, typeof f.label === 'function' ? f.label(vals) : f.label, f.tip ? tip(f.tip) : null);
+      let input;
+      const set = v => { vals[f.key] = v; refresh(); };
+      if (f.type === 'select') {
+        input = h('select', { class: 'select', 'aria-label': f.key },
+          f.options.map(o => h('option', { value: String(o.v) }, o.l)));
+        input.value = String(vals[f.key] ?? f.options[0].v);
+        input.addEventListener('change', () => { const o = f.options.find(o => String(o.v) === input.value); set(o ? o.v : input.value); });
+        wrap.append(lblEl, input);
+      } else if (f.type === 'seg') {
+        input = h('div', { class: 'seg', role: 'group' });
+        const paint = () => [...input.children].forEach((b, i) => b.classList.toggle('on', f.options[i].v === vals[f.key]));
+        f.options.forEach(o => input.append(h('button', { type: 'button', onClick: () => { vals[f.key] = o.v; paint(); refresh(); } }, o.l)));
+        paint(); f._paint = paint;
+        wrap.append(lblEl, input);
+      } else if (f.type === 'checkbox') {
+        const box = h('div', { class: 'box' }, icon('check', 14));
+        input = h('div', { class: 'check-field' + (vals[f.key] ? ' on' : ''), role: 'checkbox', tabindex: '0', 'aria-checked': String(!!vals[f.key]) }, box, h('span', {}, f.label));
+        const toggle = () => { vals[f.key] = !vals[f.key]; input.classList.toggle('on', vals[f.key]); input.setAttribute('aria-checked', String(!!vals[f.key])); refresh(); };
+        input.addEventListener('click', toggle);
+        input.addEventListener('keydown', e => { if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); toggle(); } });
+        wrap.append(input);
+      } else {
+        input = h('input', { class: 'input', type: f.type || 'text', placeholder: f.placeholder || '', inputmode: f.type === 'number' ? 'decimal' : null, step: f.type === 'number' ? 'any' : null, autocomplete: 'off', 'aria-label': f.key });
+        input.value = vals[f.key] ?? '';
+        input.addEventListener('input', () => {
+          vals[f.key] = f.type === 'number' ? (input.value === '' ? '' : parseFloat(input.value)) : input.value;
+          input.classList.remove('err'); refresh();
+        });
+        wrap.append(lblEl, input);
+      }
+      if (f.hint) wrap.append(h('div', { class: 'hint' }, f.hint));
+      wrappers.push({ f, wrap, lblEl, input });
+      grid.append(wrap);
+    });
+    const previewEl = preview ? h('div', { class: 'preview' }) : null;
+    function refresh() {
+      wrappers.forEach(w => {
+        w.wrap.classList.toggle('hidden', !!(w.f.show && !w.f.show(vals)));
+        if (typeof w.f.label === 'function' && w.f.type !== 'checkbox') w.lblEl.firstChild.textContent = w.f.label(vals);
+      });
+      if (previewEl) {
+        const rows = preview(vals);
+        previewEl.replaceChildren(...rows.map(([k, v, cls]) => h('div', { class: 'kv' }, h('span', { class: 'k' }, k), h('span', { class: 'v ' + (cls || '') }, v))));
+        previewEl.classList.toggle('hidden', !rows.length);
+      }
+    }
+    function submit() {
+      let ok = true;
+      wrappers.forEach(w => {
+        if (!w.f.required || w.wrap.classList.contains('hidden')) return;
+        const v = vals[w.f.key];
+        const bad = w.f.type === 'number' ? (v === '' || v == null || isNaN(v)) : !String(v ?? '').trim();
+        if (bad) { ok = false; w.input.classList.add('err'); }
+      });
+      if (!ok) { toast('Bitte Pflichtfelder ausfüllen'); return; }
+      if (onSubmit(vals) !== false) close();
+    }
+    sheet.append(sheetHead(title, close),
+      h('div', { class: 'sheet-body' }, intro ? h('p', { class: 'muted small' }, intro) : null, grid, previewEl),
+      h('div', { class: 'sheet-foot' },
+        onDelete ? h('button', { class: 'btn danger', style: { flex: '0 0 auto' }, 'aria-label': 'Löschen', onClick: () => { close(); onDelete(); } }, icon('trash-2', 17)) : null,
+        h('button', { class: 'btn secondary', onClick: () => close() }, 'Abbrechen'),
+        h('button', { class: 'btn primary', onClick: submit }, submitLabel)));
+    sheet.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.tagName === 'INPUT') { e.preventDefault(); submit(); } });
+    refresh();
+  });
+}
+
+// Monats-/Jahresauswahl
+function openMonthPicker() {
+  let py = state.year;
+  openModal((sheet, close) => {
+    const grid = h('div', { class: 'picker-grid' });
+    const yearLbl = h('span', {});
+    const paint = () => {
+      yearLbl.textContent = py;
+      grid.replaceChildren(...MONATE_LANG.map((n, i) => h('button', {
+        class: (py === state.year && i === state.selectedMonth ? 'on ' : '') + (py === NOW_YEAR && i === NOW_MONTH ? 'now' : ''),
+        onClick: () => { close(); setYearMonth(py, i); }
+      }, n.length > 6 ? MONATE[i] : n)));
+    };
+    paint();
+    sheet.append(sheetHead('Monat wählen', close), h('div', { class: 'sheet-body' },
+      h('div', { class: 'picker-year' }, h('button', { class: 'icon-btn', 'aria-label': 'Vorjahr', onClick: () => { py--; paint(); } }, icon('chevron-left', 20)), yearLbl,
+        h('button', { class: 'icon-btn', 'aria-label': 'Nächstes Jahr', onClick: () => { py++; paint(); } }, icon('chevron-right', 20))), grid,
+      h('button', { class: 'btn secondary', onClick: () => { close(); setYearMonth(NOW_YEAR, NOW_MONTH); } }, 'Zum aktuellen Monat')));
+  });
+}
+
+// ───────── Konfiguration ─────────
 const SUPABASE_URL = 'https://jzpmwelaalyxohuxrkov.supabase.co';
 const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imp6cG13ZWxhYWx5eG9odXhya292Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3Nzk2MjUzNTcsImV4cCI6MjA5NTIwMTM1N30.kbeX6AMb24fmtT9SBdpyMont76JypmjcSQtqUDpwWvM';
 const USER_ID = 'roman';
-const NOW_YEAR = new Date().getFullYear();
-const NOW_MONTH = new Date().getMonth();
-const MONATE = ["Jan","Feb","Mär","Apr","Mai","Jun","Jul","Aug","Sep","Okt","Nov","Dez"];
-const MONATE_LANG = ["Januar","Februar","März","April","Mai","Juni","Juli","August","September","Oktober","November","Dezember"];
+const NOW = new Date();
+const NOW_YEAR = NOW.getFullYear();
+const NOW_MONTH = NOW.getMonth();
+const MONATE = ['Jan','Feb','Mär','Apr','Mai','Jun','Jul','Aug','Sep','Okt','Nov','Dez'];
+const MONATE_LANG = ['Januar','Februar','März','April','Mai','Juni','Juli','August','September','Oktober','November','Dezember'];
+const GEWST_FREIBETRAG = 24500;   // Einzelunternehmen
+const GEWST_MESSZAHL = 0.035;     // 3,5 %
+const GEWST_ANRECHNUNG = 4.0;     // Faktor § 35 EStG
 
-// ── Supabase helpers ──
-async function sbGet(table, filter) {
-  const url = `${SUPABASE_URL}/rest/v1/${table}?${filter}&limit=1&apikey=${SUPABASE_KEY}`;
-  const r = await fetch(url, { headers: { 'apikey': SUPABASE_KEY, 'Authorization': `Bearer ${SUPABASE_KEY}`, 'Content-Type': 'application/json' }});
-  const d = await r.json();
-  return d[0] || null;
-}
-async function sbUpsert(table, data) {
-  const r = await fetch(`${SUPABASE_URL}/rest/v1/${table}`, {
-    method: 'POST',
-    headers: {
-      'apikey': SUPABASE_KEY,
-      'Authorization': `Bearer ${SUPABASE_KEY}`,
-      'Content-Type': 'application/json',
-      'Prefer': 'return=minimal,resolution=merge-duplicates'
-    },
-    body: JSON.stringify(data)
-  });
-  if (!r.ok) {
-    const err = await r.text();
-    console.error('Supabase error:', err);
-  }
-  return r.ok;
-}
+// ───────── Hilfsfunktionen ─────────
+const $ = (s, r = document) => r.querySelector(s);
+const pad = n => String(n).padStart(2, '0');
+const ymOf = (y, m) => `${y}-${pad(m + 1)}`;
+const todayISO = () => { const d = new Date(); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`; };
+const round2 = n => Math.round((n + Number.EPSILON) * 100) / 100;
+const nf0 = new Intl.NumberFormat('de-DE', { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 });
+const nf2 = new Intl.NumberFormat('de-DE', { style: 'currency', currency: 'EUR', minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const eur = n => nf0.format(Math.round(n) || 0);
+const eur2 = n => nf2.format(Math.round((n || 0) * 100) / 100 || 0);
+const sum = (arr, f) => arr.reduce((s, x) => s + f(x), 0);
+const fmtDate = iso => { if (!iso) return ''; const [y, m, d] = iso.split('-'); return `${d}.${m}.${y}`; };
+const monthDiff = (a, b) => (+b.slice(0, 4) - +a.slice(0, 4)) * 12 + (+b.slice(5, 7) - +a.slice(5, 7));
+const uid = () => Date.now() + Math.floor(Math.random() * 1000);
+const clone = o => JSON.parse(JSON.stringify(o));
 
-async function sbUpsertOn(table, onConflict, data) {
-  const r = await fetch(`${SUPABASE_URL}/rest/v1/${table}?on_conflict=${encodeURIComponent(onConflict)}`, {
-    method: 'POST',
-    headers: {
-      'apikey': SUPABASE_KEY,
-      'Authorization': `Bearer ${SUPABASE_KEY}`,
-      'Content-Type': 'application/json',
-      'Prefer': 'return=minimal,resolution=merge-duplicates'
-    },
-    body: JSON.stringify(data)
-  });
-  if (!r.ok) {
-    const err = await r.text();
-    console.error('Supabase upsert error:', table, err);
-  }
-  return r.ok;
-}
+function lsGet(k, d) { try { const v = localStorage.getItem(k); return v === null ? d : v; } catch (e) { return d; } }
+function lsSet(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
 
-// ── State ──
+// ───────── Zustand ─────────
+const DEFAULT_BETRIEB = [
+  ['Software (Adobe CC etc.)', 80], ['Kamera / Equipment', 300], ['Speicher / Cloud', 30], ['Fahrzeug (anteilig)', 150],
+  ['Telefon & Internet', 60], ['Steuerberater', 150], ['Versicherungen', 120], ['Werbung / Google Ads', 100]
+];
+const DEFAULT_PRIVAT = [
+  ['Miete', 900], ['Lebensmittel', 400], ['Krankenversicherung', 350], ['Altersvorsorge', 200],
+  ['Strom & Nebenkosten', 120], ['Mobilität privat', 150], ['Freizeit & Sonstiges', 300]
+];
+const mkKosten = (list, base) => list.map(([name, betrag], i) => ({ id: base + i, name, mwst: 0, verlauf: [{ ab: '2000-01', betrag }] }));
+const emptyMonths = () => Array.from({ length: 12 }, (_, i) => ({ month: i, jobs: [], sonderzahlungen: [] }));
+
 let state = {
-  tab: 'dashboard',
-  year: NOW_YEAR,
-  selectedMonth: NOW_MONTH,
-  ziel: 10000,
-  steuersatz: 30,
-  rechnungen: [],
-  kostenBetrieb: [
-    { id: 1, name: 'Software (Adobe CC etc.)', betrag: 80 },
-    { id: 2, name: 'Kamera / Equipment', betrag: 300 },
-    { id: 3, name: 'Speicher / Cloud', betrag: 30 },
-    { id: 4, name: 'Fahrzeug (anteilig)', betrag: 150 },
-    { id: 5, name: 'Telefon & Internet', betrag: 60 },
-    { id: 6, name: 'Steuerberater', betrag: 150 },
-    { id: 7, name: 'Versicherungen', betrag: 120 },
-    { id: 8, name: 'Werbung / Google Ads', betrag: 100 },
-  ],
-  kostenPrivat: [
-    { id: 101, name: 'Miete', betrag: 900 },
-    { id: 102, name: 'Lebensmittel', betrag: 400 },
-    { id: 103, name: 'Krankenversicherung', betrag: 350 },
-    { id: 104, name: 'Altersvorsorge', betrag: 200 },
-    { id: 105, name: 'Strom & Nebenkosten', betrag: 120 },
-    { id: 106, name: 'Mobilität privat', betrag: 150 },
-    { id: 107, name: 'Freizeit & Sonstiges', betrag: 300 },
-  ],
-  monthData: Array.from({ length: 12 }, (_, i) => ({ month: i, jobs: [], sonderzahlungen: [] })),
-  loaded: false
+  tab: 'dashboard', rtab: 'aus',
+  year: NOW_YEAR, selectedMonth: NOW_MONTH,
+  ziel: 10000, steuersatz: 30, hebesatz: 400,
+  ustArt: 'regel', ustModus: 'soll', ustPeriode: 'quartal',
+  kostenBetrieb: mkKosten(DEFAULT_BETRIEB, 1), kostenPrivat: mkKosten(DEFAULT_PRIVAT, 101),
+  rechnungen: [], wiederkehrend: [], steuerzahlungen: [],
+  monthData: emptyMonths(),
+  loaded: false, yearOk: false, sbOpen: false, showPot: true,
+  sync: { type: 'saving', msg: 'Lädt…' }, needsSql: false,
+  theme: lsGet('rf-theme', 'dark') === 'light' ? 'light' : 'dark'
 };
 
-  
-// ── Responsive scaling ──
-const isMobile = window.innerWidth <= 480;
-const scale = isMobile ? 1.15 : 1;
-
-// ── Sync ──
-let syncTimer = null;
-function showSync(type, msg) {
-  const bar = document.getElementById('sync-bar');
-  bar.className = `show ${type}`;
-  bar.textContent = msg;
-  clearTimeout(syncTimer);
-  if (type === 'saved') syncTimer = setTimeout(() => bar.classList.remove('show'), 2000);
+// ───────── Migration älterer Datenstände ─────────
+// Fixkosten: früher {id,name,betrag,isBrutto}; jetzt mit MwSt. und Betragsverlauf (gilt ab Monat)
+function normKosten(arr, betrieblich) {
+  return (arr || []).map(it => {
+    if (Array.isArray(it.verlauf)) return { id: it.id, name: it.name, mwst: it.mwst || 0, verlauf: it.verlauf.map(v => ({ ab: v.ab, betrag: +v.betrag || 0 })) };
+    return { id: it.id, name: it.name, mwst: (betrieblich && it.isBrutto) ? 19 : 0, verlauf: [{ ab: '2000-01', betrag: +it.betrag || 0 }] };
+  });
+}
+function serKosten(arr) {  // zusätzlich alte Felder mitschreiben (Kompatibilität mit noch geöffneten alten Versionen)
+  const nowYm = ymOf(NOW_YEAR, NOW_MONTH);
+  return arr.map(it => ({ id: it.id, name: it.name, mwst: it.mwst, verlauf: it.verlauf, betrag: amountAt(it, nowYm) || latestAmount(it), isBrutto: it.mwst > 0 }));
+}
+function latestAmount(it) { const v = [...it.verlauf].sort((a, b) => a.ab.localeCompare(b.ab)); return v.length ? v[v.length - 1].betrag : 0; }
+function amountAt(it, ymv) {
+  let best = null;
+  for (const v of it.verlauf) if (v.ab <= ymv && (best === null || v.ab >= best.ab)) best = v;
+  return best ? best.betrag : 0;
 }
 
-async function loadData() {
-  showSync('saving', 'Lädt...');
-  try {
-    const settings = await sbGet('fp_settings', `user_id=eq.${USER_ID}`);
-    if (settings) {
-      state.ziel = settings.ziel;
-      state.steuersatz = settings.steuersatz;
-      if (settings.kosten_betrieb?.length) state.kostenBetrieb = settings.kosten_betrieb;
-      if (settings.kosten_privat?.length) state.kostenPrivat = settings.kosten_privat;
-      if (settings.rechnungen?.length) state.rechnungen = settings.rechnungen;
-    }
-    await loadYearMonths(state.year);
-    state.loaded = true;
-    showSync('saved', 'Gespeichert ✓');
-  } catch(e) {
-    showSync('error', 'Verbindungsfehler');
+// Rechnungen: früher nur Ausgangsrechnungen {name,betrag,datum,status,bruttoEingabe}
+function normRechnung(r) {
+  if (r.richtung) return { ...r };
+  let netto = +r.betrag || 0, mwst = 0;
+  const brutto = +r.betrag || 0;
+  if (r.bruttoEingabe != null) { netto = +r.bruttoEingabe || 0; mwst = 19; }
+  return { id: r.id, richtung: 'aus', name: r.name || '', netto: round2(netto), mwst, brutto: round2(brutto), ust: round2(brutto - netto), vorsteuer: false,
+    behandlung: 'ausgabe', datum: r.datum || '', status: r.status === 'bezahlt' ? 'bezahlt' : 'offen', bezahltAm: r.status === 'bezahlt' ? (r.datum || '') : '' };
+}
+const serRechnung = r => ({ ...r, betrag: r.brutto });  // betrag = Brutto, wie in der alten Version
+
+// ───────── Berechnungen ─────────
+const nettoOf = (brutto, mwst) => brutto / (1 + (mwst || 0) / 100);
+const klein = () => state.ustArt === 'klein';
+// Betriebsausgabe: bei Regelbesteuerung & abzugsfähiger Vorsteuer netto, sonst brutto
+const expenseOf = (brutto, mwst, vorsteuer = true) => (klein() || !vorsteuer) ? brutto : nettoOf(brutto, mwst);
+const vorsteuerOf = (brutto, mwst, vorsteuer = true) => (klein() || !vorsteuer) ? 0 : brutto - nettoOf(brutto, mwst);
+
+function recurringFor(ymv) {
+  return state.wiederkehrend.filter(s => s.start <= ymv && (!s.ende || ymv <= s.ende) && monthDiff(s.start, ymv) % (s.intervall === 'quartal' ? 3 : 1) === 0)
+    .map(s => ({ id: 's' + s.id, serieId: s.id, serie: true, name: s.name, kunde: s.kunde || '', betrag: +s.betrag || 0, prodKosten: +s.prodKosten || 0, status: 'bestaetigt' }));
+}
+function jobsOfMonth(m) {
+  return [...state.monthData[m].jobs.map(j => ({ ...j, serie: false })), ...recurringFor(ymOf(state.year, m))];
+}
+
+function calcMonthBase(m) {
+  const ymv = ymOf(state.year, m);
+  const md = state.monthData[m];
+  const jobs = jobsOfMonth(m);
+  const conf = jobs.filter(j => j.status === 'bestaetigt');
+  const offenJ = jobs.filter(j => j.status === 'offen');
+  const anfrageJ = jobs.filter(j => j.status === 'anfrage');
+  const umsatz = sum(conf, j => j.betrag);
+  const prodK = sum(conf, j => j.prodKosten || 0);
+  const offen = sum(offenJ, j => j.betrag), anfrage = sum(anfrageJ, j => j.betrag);
+
+  let fixB = 0, fixBBrutto = 0, fixBVor = 0;
+  state.kostenBetrieb.forEach(it => {
+    const b = amountAt(it, ymv);
+    fixBBrutto += b; fixB += expenseOf(b, it.mwst); fixBVor += vorsteuerOf(b, it.mwst);
+  });
+  const fixP = sum(state.kostenPrivat, it => amountAt(it, ymv));
+
+  const paidEin = state.rechnungen.filter(r => r.richtung === 'ein' && r.status === 'bezahlt' && (r.bezahltAm || '').slice(0, 7) === ymv);
+  const einAusgaben = sum(paidEin.filter(r => (r.behandlung || 'ausgabe') === 'ausgabe'), r => expenseOf(r.brutto, r.mwst, r.vorsteuer));
+  const sonder = md.sonderzahlungen || [];
+  const sonderNetto = sum(sonder, s => s.isBrutto ? expenseOf(s.betrag, 19) : s.betrag);
+  const sonderVor = sum(sonder, s => s.isBrutto ? vorsteuerOf(s.betrag, 19) : 0);
+  const gewinn = umsatz - prodK - fixB - einAusgaben - sonderNetto;
+  return { m, ymv, jobs, conf, umsatz, prodK, offen, anfrage, offenJ, anfrageJ, fixB, fixBBrutto, fixBVor, fixP, einAusgaben, paidEin, sonderNetto, sonderVor, sonder, gewinn };
+}
+
+function calcYear() {
+  const months = Array.from({ length: 12 }, (_, m) => calcMonthBase(m));
+  const gewinn = sum(months, x => x.gewinn);
+  const g = Math.max(0, gewinn);
+  const estBrutto = g * state.steuersatz / 100;
+  const gewerbeertrag = Math.floor(g / 100) * 100;
+  const messbetrag = Math.max(0, gewerbeertrag - GEWST_FREIBETRAG) * GEWST_MESSZAHL;
+  const gewst = Math.round(messbetrag * state.hebesatz / 100);
+  const anrechnung = Math.min(messbetrag * GEWST_ANRECHNUNG, gewst, estBrutto);
+  const est = estBrutto - anrechnung;
+  const total = est + gewst;
+  const gezahlt = sum(state.steuerzahlungen.filter(z => +z.jahr === state.year && z.art !== 'ust'), z => +z.betrag || 0);
+  const offen = Math.max(0, total - gezahlt);
+  const rest = state.year < NOW_YEAR ? 0 : state.year > NOW_YEAR ? 12 : 12 - NOW_MONTH;
+  const empf = rest > 0 ? offen / rest : 0;
+  const effRate = gewinn > 0 ? total / gewinn : state.steuersatz / 100;
+  months.forEach(x => {
+    x.ruecklage = Math.max(0, x.gewinn) * effRate;
+    x.uebrig = x.gewinn - x.ruecklage - x.fixP;
+  });
+  const potential = sum(months, x => x.offen + x.anfrage);
+  return { months, gewinn, umsatz: sum(months, x => x.umsatz), estBrutto, gewerbeertrag, messbetrag, gewst, anrechnung, est, total, gezahlt, offen, rest, empf, effRate, potential };
+}
+
+// Umsatzsteuer je Monat (Soll: nach Leistung/Rechnungsdatum, Ist: nach Zahlung)
+function calcUst(Y) {
+  const rows = Array.from({ length: 12 }, () => ({ ust: 0, vor: 0 }));
+  if (klein()) return rows.map(r => ({ ...r, zahl: 0 }));
+  Y.months.forEach((x, m) => {
+    if (state.ustModus === 'soll') rows[m].ust += x.umsatz * 0.19;
+    rows[m].vor += x.fixBVor + x.sonderVor;
+  });
+  state.rechnungen.forEach(r => {
+    const dEff = state.ustModus === 'ist' ? (r.status === 'bezahlt' ? r.bezahltAm : '') : r.datum;
+    if (!dEff || +dEff.slice(0, 4) !== state.year) return;
+    const m = +dEff.slice(5, 7) - 1;
+    if (r.richtung === 'aus' && state.ustModus === 'ist') rows[m].ust += r.ust || 0;
+    if (r.richtung === 'ein' && r.vorsteuer && (r.behandlung || 'ausgabe') !== 'fixkosten') rows[m].vor += r.ust || 0;
+  });
+  return rows.map(r => ({ ...r, zahl: r.ust - r.vor }));
+}
+
+// ───────── Supabase ─────────
+const SB_HEAD = { 'apikey': SUPABASE_KEY, 'Authorization': `Bearer ${SUPABASE_KEY}`, 'Content-Type': 'application/json' };
+async function sbGet(table, filter) {
+  const r = await fetch(`${SUPABASE_URL}/rest/v1/${table}?${filter}&limit=1`, { headers: SB_HEAD });
+  if (!r.ok) throw new Error('Supabase ' + r.status);
+  const d = await r.json();
+  return Array.isArray(d) ? (d[0] || null) : null;
+}
+async function sbUpsertOn(table, onConflict, data) {
+  const r = await fetch(`${SUPABASE_URL}/rest/v1/${table}?on_conflict=${encodeURIComponent(onConflict)}`, {
+    method: 'POST', headers: { ...SB_HEAD, 'Prefer': 'return=minimal,resolution=merge-duplicates' }, body: JSON.stringify(data)
+  });
+  if (!r.ok) console.error('Supabase upsert error:', table, await r.text());
+  return r.ok;
+}
+
+function showSync(type, msg) {
+  state.sync = { type, msg };
+  document.querySelectorAll('.sync-ind').forEach(el => paintSync(el));
+}
+function paintSync(el) {
+  el.className = 'sync-ind ' + state.sync.type;
+  const name = state.sync.type === 'error' ? 'cloud-off' : state.sync.type === 'saving' ? 'clock' : 'cloud-check';
+  el.replaceChildren(icon(name, 15), h('span', { class: 't' }, state.sync.msg));
+}
+
+const getExtra = () => ({
+  hebesatz: state.hebesatz, ustArt: state.ustArt, ustModus: state.ustModus, ustPeriode: state.ustPeriode,
+  wiederkehrend: state.wiederkehrend, steuerzahlungen: state.steuerzahlungen
+});
+
+let saveChain = Promise.resolve();
+function persist(opts = {}) {
+  // Schutz: nie speichern, solange die vorhandenen Daten nicht erfolgreich geladen wurden
+  if (!state.loaded || (opts.month != null && !state.yearOk)) {
+    showSync('error', 'Nicht geladen'); toast('Daten noch nicht geladen – bitte unter Einstellungen „Jetzt neu laden“');
+    return Promise.resolve();
   }
-  render();
+  // opts.settings: Einstellungen, Kosten, Rechnungen; opts.month: Monatsdaten (Jobs/Sonderzahlungen)
+  const year = state.year;
+  const snapshot = {
+    settings: opts.settings ? {
+      user_id: USER_ID, ziel: state.ziel, steuersatz: state.steuersatz,
+      kosten_betrieb: serKosten(state.kostenBetrieb), kosten_privat: serKosten(state.kostenPrivat),
+      rechnungen: state.rechnungen.map(serRechnung), updated_at: new Date().toISOString()
+    } : null,
+    extra: opts.settings ? clone(getExtra()) : null,
+    month: opts.month != null ? { user_id: USER_ID, year, month: opts.month, jobs: clone(state.monthData[opts.month].jobs), sonderzahlungen: clone(state.monthData[opts.month].sonderzahlungen || []), updated_at: new Date().toISOString() } : null
+  };
+  if (snapshot.extra) lsSet('rf-extra', JSON.stringify(snapshot.extra));  // lokale Sicherheitskopie
+  showSync('saving', 'Speichert…');
+  saveChain = saveChain.then(async () => {
+    try {
+      let ok = true;
+      if (snapshot.settings) {
+        let r = await sbUpsertOn('fp_settings', 'user_id', { ...snapshot.settings, extra: snapshot.extra });
+        if (!r) {   // Spalte "extra" fehlt evtl. noch → alte Daten trotzdem sichern
+          r = await sbUpsertOn('fp_settings', 'user_id', snapshot.settings);
+          state.needsSql = true; render();
+        } else if (state.needsSql) { state.needsSql = false; render(); }
+        ok = ok && r;
+      }
+      if (snapshot.month) ok = (await sbUpsertOn('fp_month_data', 'user_id,year,month', snapshot.month)) && ok;
+      showSync(ok ? 'saved' : 'error', ok ? 'Gespeichert' : 'Fehler beim Speichern');
+    } catch (e) { showSync('error', 'Keine Verbindung'); }
+  });
+  return saveChain;
 }
 
 async function loadYearMonths(year) {
-  const r = await fetch(`${SUPABASE_URL}/rest/v1/fp_month_data?user_id=eq.${USER_ID}&year=eq.${year}`, {
-    headers: { 'apikey': SUPABASE_KEY, 'Authorization': `Bearer ${SUPABASE_KEY}`, 'Content-Type': 'application/json' }
-  });
-  const months = await r.json();
-  if (year !== state.year) return; // Jahr wurde zwischenzeitlich gewechselt
-  const fresh = Array.from({ length: 12 }, (_, i) => ({ month: i, jobs: [], sonderzahlungen: [] }));
-  if (Array.isArray(months)) months.forEach(m => { fresh[m.month] = { month: m.month, jobs: m.jobs || [], sonderzahlungen: m.sonderzahlungen||[], loaded: true }; });
+  const r = await fetch(`${SUPABASE_URL}/rest/v1/fp_month_data?user_id=eq.${USER_ID}&year=eq.${year}`, { headers: SB_HEAD });
+  if (!r.ok) throw new Error('Supabase ' + r.status);
+  const rows = await r.json();
+  if (year !== state.year) return false;  // Jahr wurde zwischenzeitlich gewechselt
+  const fresh = emptyMonths();
+  state.yearOk = true;
+  if (Array.isArray(rows)) rows.forEach(m => { if (m.month >= 0 && m.month < 12) fresh[m.month] = { month: m.month, jobs: m.jobs || [], sonderzahlungen: m.sonderzahlungen || [] }; });
   state.monthData = fresh;
+  return true;
 }
 
-async function changeYear(delta) {
-  clearTimeout(saveTimer);
-  await saveData(); // offene Änderungen im bisherigen Jahr sichern
-  state.year += delta;
-  state.selectedMonth = state.year === NOW_YEAR ? NOW_MONTH : 0;
-  state.monthData = Array.from({ length: 12 }, (_, i) => ({ month: i, jobs: [], sonderzahlungen: [] }));
-  render();
-  showSync('saving', 'Lädt...');
+async function loadData() {
+  showSync('saving', 'Lädt…');
   try {
-    await loadYearMonths(state.year);
-    showSync('saved', 'Gespeichert ✓');
-  } catch(e) { showSync('error', 'Verbindungsfehler'); }
-  render();
-}
-
-let saveTimer = null;
-function scheduleSave() {
-  clearTimeout(saveTimer);
-  showSync('saving', 'Nicht gespeichert...');
-  saveTimer = setTimeout(saveData, 5000);
-}
-
-async function saveData() {
-  try {
-    await sbUpsertOn('fp_settings', 'user_id', {
-      user_id: USER_ID, ziel: state.ziel, steuersatz: state.steuersatz,
-      kosten_betrieb: state.kostenBetrieb, kosten_privat: state.kostenPrivat,
-      updated_at: new Date().toISOString()
-    });
-    const m = state.monthData[state.selectedMonth];
-    await sbUpsertOn('fp_month_data', 'user_id,year,month', {
-      user_id: USER_ID, year: state.year, month: state.selectedMonth, jobs: m.jobs, sonderzahlungen: m.sonderzahlungen||[], updated_at: new Date().toISOString()
-    });
-    showSync('saved', 'Gespeichert ✓');
-  } catch(e) { showSync('error', 'Fehler beim Speichern'); }
-}
-
-// ── Helpers ──
-const fmt = n => n.toLocaleString('de-DE', { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 });
-const fmtK = n => { if (n===0) return '0 €'; if (Math.abs(n)>=1000) return (n/1000).toLocaleString('de-DE',{maximumFractionDigits:1})+'k'; return n.toLocaleString('de-DE',{maximumFractionDigits:0})+' €'; };
-const pct = (v,t) => t===0 ? 0 : Math.min(100, v/t*100);
-const h = (tag, attrs, ...children) => {
-  const el = document.createElement(tag);
-  if (attrs) Object.entries(attrs).forEach(([k,v]) => {
-    if (k === 'style' && typeof v === 'object') Object.assign(el.style, v);
-    else if (k.startsWith('on')) el.addEventListener(k.slice(2).toLowerCase(), v);
-    else if (k === 'className') el.className = v;
-    else el.setAttribute(k, v);
-  });
-  children.flat().forEach(c => { if (c == null) return; el.appendChild(typeof c === 'string' ? document.createTextNode(c) : c); });
-  return el;
-};
-
-function calcMonth(jobs, kb, kp, st, sonderzahlungen) {
-  const bestNetto = jobs.filter(j=>j.status==='bestaetigt').reduce((s,j)=>s+j.betrag,0);
-  const offenNetto = jobs.filter(j=>j.status!=='bestaetigt').reduce((s,j)=>s+j.betrag,0);
-  const totalKosten = [...kb,...kp].reduce((s,i) => s + (i.isBrutto ? i.betrag/1.19 : i.betrag), 0);
-  const totalSonder = (sonderzahlungen||[]).reduce((s,i) => s + (i.isBrutto ? i.betrag/1.19 : i.betrag), 0);
-  const steuer = bestNetto*(st/100);
-  const prodK = jobs.filter(j=>j.status==='bestaetigt').reduce((s,j)=>s+(j.prodKosten||0),0);
-  const marge = bestNetto - prodK;
-  const nachAllem = marge - steuer - totalKosten - totalSonder;
-  const mwst = bestNetto*0.19;
-  return { bestNetto, offenNetto, totalKosten, totalSonder, steuer, nachAllem, mwst, brutto: bestNetto+mwst, prodK, marge };
-}
-
-// ── Render ──
-function render() {
-  const app = document.getElementById('app');
-  app.innerHTML = '';
-  const { tab, selectedMonth, ziel, steuersatz, kostenBetrieb, kostenPrivat, monthData } = state;
-  const allCalc = monthData.map(m => calcMonth(m.jobs, kostenBetrieb, kostenPrivat, steuersatz, m.sonderzahlungen||[]));
-  const cur = allCalc[selectedMonth];
-  const currentJobs = monthData[selectedMonth].jobs;
-  const zielErreicht = cur.bestNetto >= ziel;
-  const fortschritt = pct(cur.bestNetto, ziel);
-  const pc = fortschritt>=100?'#00C853':fortschritt>=60?'#F5A800':'#E8000D';
-  const jahresSumme = allCalc.reduce((s,m)=>s+m.bestNetto,0);
-  const maxBar = Math.max(...allCalc.map(m=>m.bestNetto), ziel);
-
-  // HEADER
-  const header = h('div', { style: { padding: isMobile ? '16px 16px 0' : '20px 20px 0' }},
-    h('div', { style: { display:'flex', justifyContent:'space-between', alignItems:'center', marginBottom:'18px' }},
-      h('div', {},
-        h('div', { style: { fontSize:'16px', letterSpacing:'0.1em', textTransform:'uppercase', color:'#111', fontFamily:'Inter,sans-serif', marginBottom:'2px' }}, `Romans Finanzen`),
-        h('div', { style: { display:'flex', alignItems:'center', gap:'8px' }},
-          h('button', { style:{ background:'#e5e5e5', border:'1px solid #ddd', borderRadius:'6px', cursor:'pointer', color:'#111', fontSize:'16px', width:'28px', height:'28px' },
-            onClick: () => changeYear(-1) }, '‹'),
-          h('div', { style: { fontFamily:'Inter,sans-serif', fontWeight:'800', fontSize: isMobile ? '20px' : '18px', color:'#111' }}, `Jahresplanung ${state.year}`),
-          h('button', { style:{ background:'#e5e5e5', border:'1px solid #ddd', borderRadius:'6px', cursor:'pointer', color:'#111', fontSize:'16px', width:'28px', height:'28px' },
-            onClick: () => changeYear(1) }, '›')
-        )
-      ),
-      h('div', { style: { textAlign:'right' }},
-        h('div', { style: { fontSize:'11px', letterSpacing:'0.08em', textTransform:'uppercase', color:'#888', marginBottom:'2px' }}, 'Ziel / Monat'),
-        h('div', { style: { display:'flex', alignItems:'center', gap:'2px', justifyContent:'flex-end' }},
-          h('input', { type:'number', value: ziel, style:{ background:'#f0f0ee', border:'1px solid #ddd', borderRadius:'6px', padding:'2px 6px', color:'#F5A800', fontSize:'13px', fontFamily:'Inter,sans-serif', fontWeight:'800', outline:'none', width:'90px', textAlign:'right' },
-            onInput: e => { state.ziel = parseFloat(e.target.value)||0; saveData(); render(); }
-          }),
-          h('span', { style:{ color:'#F5A800', fontFamily:'Inter,sans-serif', fontWeight:'800', fontSize:'13px' }}, '€')
-        )
-      )
-    ),
-
-    // MONATSFORTSCHRITT
-    h('div', { style:{ background:'#ffffff', border:`1px solid ${pc}20`, borderRadius:'12px', padding: isMobile ? '18px' : '16px', marginBottom:'10px' }},
-      h('div', { style:{ display:'flex', justifyContent:'space-between', alignItems:'center', marginBottom:'12px' }},
-        h('div', { style:{ display:'flex', alignItems:'center', gap: isMobile ? '12px' : '10px' }},
-          h('button', { style:{ background:'#e5e5e5', border:'1px solid #ddd', borderRadius:'6px', cursor:'pointer', color:'#111', fontSize:'16px', width:'28px', height:'28px' },
-            onClick: () => { state.selectedMonth = Math.max(0, selectedMonth-1); loadMonthIfNeeded(); render(); }}, '‹'),
-          h('span', { style:{ fontFamily:'Inter,sans-serif', fontWeight:'800', fontSize:'15px', color:'#111' }}, MONATE_LANG[selectedMonth]),
-          h('button', { style:{ background:'#e5e5e5', border:'1px solid #ddd', borderRadius:'6px', cursor:'pointer', color:'#111', fontSize:'16px', width:'28px', height:'28px' },
-            onClick: () => { state.selectedMonth = Math.min(11, selectedMonth+1); loadMonthIfNeeded(); render(); }}, '›')
-        ),
-        h('span', { style:{ fontSize:'16px', color: zielErreicht?'#00C853':'#E8000D', fontFamily:'Inter,sans-serif', fontWeight:'700' }},
-          zielErreicht ? '✓ Ziel erreicht' : `${fmt(ziel - cur.bestNetto)} fehlen`)
-      ),
-      h('div', { style:{ marginBottom:'10px' }},
-        h('div', { style:{ fontSize:'13px', textTransform:'uppercase', letterSpacing:'0.1em', color:'#111', marginBottom:'4px' }}, 'Umsatz bestätigt (netto)'),
-        h('div', { style:{ display:'flex', alignItems:'baseline', gap: isMobile ? '10px' : '8px', flexWrap:'wrap' }},
-          h('div', { style:{ fontFamily:'Inter,sans-serif', fontWeight:'800', fontSize: isMobile ? '28px' : '26px', color:pc, letterSpacing:'-0.03em', lineHeight:'1' }}, fmt(cur.bestNetto)),
-          h('div', { style:{ display:'flex', alignItems:'baseline', gap:'4px' }},
-            h('span', { style:{ fontSize:'13px', color:'#111', textTransform:'uppercase' }}, 'von'),
-            h('span', { style:{ fontFamily:'Inter,sans-serif', fontWeight:'800', fontSize:'15px', color:'#F5A800' }}, fmt(ziel))
-          )
-        )
-      ),
-      h('div', { style:{ height:'7px', background:'#ebebeb', borderRadius:'99px', overflow:'hidden', marginBottom:'6px' }},
-        h('div', { style:{ height:'100%', width:`${fortschritt}%`, background:pc, borderRadius:'99px', transition:'width .4s' }})
-      ),
-      h('div', { style:{ display:'flex', justifyContent:'space-between' }},
-        h('span', { style:{ fontSize:'15px', color:'#888' }}, '0 €'),
-        h('span', { style:{ fontFamily:'Inter,sans-serif', fontWeight:'800', fontSize:'15px', color:pc }}, `${Math.round(fortschritt)}%`)
-      )
-    ),
-
-    // JAHRESÜBERSICHT
-    h('div', { style:{ background:'#f0f0ee', border:'1px solid #e8e8e5', borderRadius:'10px', padding: isMobile ? '14px 16px' : '12px 14px' }},
-      h('div', { style:{ display:'flex', justifyContent:'space-between', alignItems:'center', marginBottom:'10px' }},
-        h('span', { style:{ fontFamily:'Inter,sans-serif', fontWeight:'700', fontSize:'15px', letterSpacing:'0.05em', textTransform:'uppercase', color:'#888888' }}, `${state.year} — Jahresübersicht`),
-        h('span', { style:{ fontFamily:'Inter,sans-serif', fontWeight:'800', fontSize:'16px', color:'#00C853' }}, fmtK(jahresSumme))
-      ),
-      h('div', { style:{ display:'flex', gap:'3px', alignItems:'flex-end', height:'44px' }},
-        ...allCalc.map((m, i) => {
-          const bh = maxBar>0?(m.bestNetto/maxBar)*36:0;
-          const zh = (ziel/maxBar)*36;
-          const isCur = i===selectedMonth;
-          const col = m.bestNetto>=ziel?'#00C853':m.bestNetto>0?'#F5A800':'#e0e0dc';
-          return h('div', { style:{ flex:'1', display:'flex', flexDirection:'column', alignItems:'center', cursor:'pointer', gap:'3px' },
-            onClick: () => { state.selectedMonth = i; loadMonthIfNeeded(); render(); }},
-            h('div', { style:{ width:'100%', height:'36px', display:'flex', alignItems:'flex-end', position:'relative' }},
-              h('div', { style:{ position:'absolute', bottom:`${zh}px`, left:'0', right:'0', height:'1px', background:'#F5A80028' }}),
-              h('div', { style:{ width:'100%', height:`${Math.max(bh, m.bestNetto>0?3:2)}px`, background:col, borderRadius:'2px 2px 0 0', opacity: isCur?1:(state.year>NOW_YEAR||(state.year===NOW_YEAR&&i>NOW_MONTH))?0.25:0.55, outline: isCur?`2px solid ${col==='#e0e0dc'?'#333':col}`:'none', outlineOffset:'1px' }})
-            ),
-            h('span', { style:{ fontSize:'11px', color: isCur?'#aaa':'#777777', fontFamily:'Inter,sans-serif', fontWeight: isCur?'800':'400' }}, MONATE[i])
-          );
-        })
-      )
-    )
-  );
-
-  // TABS
-  const tabs = h('div', { style:{ borderBottom:'1px solid #eee', padding: isMobile ? '0 16px' : '0 20px', display:'flex', alignItems:'center', overflowX:'auto' }},
-    ...['dashboard','jobs','rechnungen','kosten'].map(t =>
-      h('button', { style:{ background:'none', border:'none', cursor:'pointer', padding: isMobile ? '14px 12px' : '11px 16px', marginBottom:'-1px', fontFamily:'Inter,sans-serif', fontWeight:'700', fontSize:'13px', letterSpacing:'0.06em', textTransform:'uppercase', color: tab===t?'#F5A800':'#333', borderBottom: tab===t?'2px solid #F5A800':'2px solid transparent', whiteSpace:'nowrap' },
-        onClick: () => { state.tab = t; render(); }
-      }, t==='dashboard'?'Dashboard':t==='jobs'?'Jobs':t==='rechnungen'?'Rechnungen':'Kosten')
-    )
-  );
-
-  // CONTENT
-  let content;
-  if (tab === 'dashboard') content = renderDashboard(cur, currentJobs, ziel, steuersatz, pc, zielErreicht, allCalc);
-  else if (tab === 'jobs') content = renderJobs(currentJobs, cur, selectedMonth);
-  else if (tab === 'rechnungen') content = renderRechnungen();
-  else content = renderKosten(kostenBetrieb, kostenPrivat);
-
-  app.append(header, tabs, h('div', { style:{ padding: isMobile ? '12px 16px 100px' : '16px 20px 80px' }}, content));
-}
-
-function renderDashboard(cur, currentJobs, ziel, steuersatz, pc, zielErreicht, allCalc) {
-  const wrap = h('div', { style:{ display:'flex', flexDirection:'column', gap: isMobile ? '12px' : '10px' }});
-
-  // 4er grid
-  const grid = h('div', { style:{ display:'grid', gridTemplateColumns:'1fr 1fr', gap: isMobile ? '10px' : '8px' }});
-  [
-    { label:'Umsatz bestätigt', val:cur.bestNetto, color:'#00C853', sub:`${currentJobs.filter(j=>j.status==='bestaetigt').length} Jobs · netto zzgl. MwSt.` },
-    { label:'Offen / Pipeline', val:cur.offenNetto, color:'#F5A800', sub:`${currentJobs.filter(j=>j.status!=='bestaetigt').length} Jobs noch offen` },
-    { label:'Einkommensteuer', val:cur.steuer, color:'#E8000D', sub:`${steuersatz}% Schätzung` },
-    { label:'Fixkosten / Monat', val:cur.totalKosten, color:'#111', sub:'betrieblich + privat' },
-  ].forEach(k => grid.append(
-    h('div', { style:{ background:'#ffffff', border:`1px solid ${k.color}15`, borderRadius:'10px', padding: isMobile ? '16px 14px' : '13px 12px' }},
-      h('div', { style:{ fontSize:'13px', textTransform:'uppercase', letterSpacing:'0.1em', color:'#888888', marginBottom:'5px' }}, k.label),
-      h('div', { style:{ fontFamily:'Inter,sans-serif', fontWeight:'800', fontSize:'16px', color:k.color }}, fmtK(k.val)),
-      h('div', { style:{ fontSize:'13px', color:'#777777', marginTop:'3px' }}, k.sub)
-    )
-  ));
-
-  // MwSt box
-  const mwstBox = h('div', { style:{ background:'#ffffff', border:'1px solid #ffffff18', borderRadius:'10px', padding: isMobile ? '14px 16px' : '12px 14px' }},
-    h('div', { style:{ fontSize:'13px', textTransform:'uppercase', letterSpacing:'0.1em', color:'#888888', marginBottom:'6px' }}, 'MwSt.-Übersicht (bestätigte Jobs)'),
-    h('div', { style:{ display:'flex', justifyContent:'space-between', alignItems:'center', gap: isMobile ? '10px' : '8px' }},
-      h('div', { style:{ fontSize:'15px', color:'#111', display:'flex', gap:'6px', flexWrap:'wrap', alignItems:'center' }},
-        h('span', {}, `${fmtK(cur.bestNetto)} netto`),
-        h('span', {}, '+'),
-        h('span', { style:{ color:'#111' }}, `${fmtK(cur.mwst)} MwSt.`),
-        h('span', {}, '='),
-        h('span', { style:{ color:'#F5A800' }}, `${fmtK(cur.brutto)} brutto`)
-      ),
-      h('div', { style:{ textAlign:'right', flexShrink:'0' }},
-        h('div', { style:{ fontSize:'13px', color:'#111', textTransform:'uppercase', marginBottom:'2px' }}, 'Abzuführen'),
-        h('div', { style:{ fontFamily:'Inter,sans-serif', fontWeight:'800', fontSize:'16px', color:'#111' }}, fmtK(cur.mwst))
-      )
-    )
-  );
-
-  // Ergebnis
-  const ergebnis = h('div', { style:{ background: cur.nachAllem>=0?'#091509':'#150909', border:`1px solid ${cur.nachAllem>=0?'#00C85320':'#E8000D20'}`, borderRadius:'10px', padding: isMobile ? '16px' : '14px' }},
-    h('div', { style:{ fontSize:'13px', textTransform:'uppercase', letterSpacing:'0.1em', color:'#888888', marginBottom:'8px' }}, `Was wirklich übrig bleibt · nach ${steuersatz}% Steuer + Fixkosten`),
-    h('div', { style:{ display:'flex', justifyContent:'space-between', alignItems:'center' }},
-      h('span', { style:{ fontSize:'16px', color:'#888888' }}, `${fmtK(cur.marge)} − ${fmtK(cur.steuer)} − ${fmtK(cur.totalKosten)}${cur.totalSonder>0?' − '+fmtK(cur.totalSonder)+' Sonder':''}`),
-      h('span', { style:{ fontFamily:'Inter,sans-serif', fontWeight:'800', fontSize:'22px', color: cur.nachAllem>=0?'#00C853':'#E8000D' }}, fmt(cur.nachAllem))
-    )
-  );
-
-  // Produktionskosten
-  const prodBox = cur.prodK > 0 ? h('div', { style:{ background:'#ffffff', border:'1px solid #E8000D18', borderRadius:'10px', overflow:'hidden' }},
-    ...[
-      { label:'Gesamtumsatz (netto)', val:cur.bestNetto, color:'#111' },
-      { label:'Produktionskosten', val:`− ${fmt(cur.prodK)}`, color:'#E8000D', raw:true },
-      { label:'Deine Marge', val:cur.marge, color:'#00C853', bg:'#141414' },
-    ].map(row => h('div', { style:{ display:'flex', justifyContent:'space-between', alignItems:'center', padding:'10px 14px', borderBottom:'1px solid #eee', background: row.bg||'transparent' }},
-      h('span', { style:{ fontSize:'13px', textTransform:'uppercase', letterSpacing:'0.1em', color: row.bg?'#888':'#888888' }}, row.label),
-      h('span', { style:{ fontFamily:'Inter,sans-serif', fontWeight: row.bg?'800':'700', fontSize: row.bg?'18px':'14px', color:row.color }}, row.raw ? row.val : fmt(row.val))
-    ))
-  ) : null;
-
-  // Was-wäre-wenn
-  const wwwBox = cur.offenNetto > 0 ? h('div', { style:{ background:'#ffffff', border:'1px solid #F5A80015', borderRadius:'10px', padding: isMobile ? '14px 16px' : '12px 14px' }},
-    h('div', { style:{ fontSize:'13px', textTransform:'uppercase', letterSpacing:'0.1em', color:'#888888', marginBottom:'6px' }}, 'Wenn alle offenen Jobs bestätigt werden...'),
-    h('div', { style:{ display:'flex', justifyContent:'space-between', alignItems:'center' }},
-      h('span', { style:{ fontSize:'15px', color:'#111' }}, `Umsatz wäre ${fmt(cur.bestNetto + cur.offenNetto)}`),
-      h('span', { style:{ fontFamily:'Inter,sans-serif', fontWeight:'800', fontSize:'15px', color: cur.bestNetto+cur.offenNetto>=ziel?'#00C853':'#F5A800' }},
-        cur.bestNetto+cur.offenNetto>=ziel ? '✓ Ziel erreicht' : `noch ${fmt(ziel-cur.bestNetto-cur.offenNetto)} fehlen`)
-    )
-  ) : null;
-
-  // Steuer slider
-  const steuerBox = h('div', { style:{ background:'#ffffff', border:'1px solid #e0e0dc', borderRadius:'10px', padding: isMobile ? '16px' : '14px' }},
-    h('div', { style:{ display:'flex', justifyContent:'space-between', marginBottom:'8px' }},
-      h('div', {},
-        h('div', { style:{ fontSize:'15px', color:'#111' }}, 'Steuerlast'),
-        h('div', { style:{ fontSize:'14px', color:'#111' }}, 'Einkommensteuer-Schätzung')
-      ),
-      h('div', { style:{ fontFamily:'Inter,sans-serif', fontWeight:'800', fontSize:'16px', color:'#E8000D' }}, `${state.steuersatz}%`)
-    ),
-    h('input', { type:'range', min:'15', max:'45', step:'1', value: state.steuersatz, style:{ width:'100%', accentColor:'#E8000D', cursor:'pointer' },
-      onInput: e => { state.steuersatz = Number(e.target.value); saveData(); render(); }
-    })
-  );
-
-  wrap.append(grid, mwstBox, ergebnis);
-  if (prodBox) wrap.append(prodBox);
-  if (wwwBox) wrap.append(wwwBox);
-
-  // Offene Rechnungen Box
-  const offeneRechnungen = state.rechnungen.filter(r => r.status === 'offen');
-  const offenRechnungenBetrag = offeneRechnungen.reduce((s,r) => s + r.betrag, 0);
-  if (offeneRechnungen.length > 0) {
-    wrap.append(h('div', { style:{ background:'#fff', border:'1px solid #00C85320', borderRadius:'10px', padding: isMobile?'14px 16px':'12px 14px' }},
-      h('div', { style:{ display:'flex', justifyContent:'space-between', alignItems:'center', marginBottom:'10px' }},
-        h('div', {},
-          h('div', { style:{ fontSize:'13px', textTransform:'uppercase', letterSpacing:'0.06em', color:'#888', marginBottom:'2px' }}, 'Offene Rechnungen'),
-          h('div', { style:{ fontSize:'13px', color:'#aaa' }}, `${offeneRechnungen.length} Rechnung${offeneRechnungen.length!==1?'en':''} noch offen`)
-        ),
-        h('div', { style:{ fontFamily:'Inter,sans-serif', fontWeight:'800', fontSize:'20px', color:'#00C853' }}, fmtK(offenRechnungenBetrag))
-      ),
-      ...offeneRechnungen.slice(0,3).map(r => h('div', { style:{ display:'flex', justifyContent:'space-between', padding:'6px 0', borderTop:'1px solid #eee' }},
-        h('span', { style:{ fontSize:'13px', color:'#555' }}, r.name),
-        h('span', { style:{ fontSize:'13px', fontWeight:'700', color:'#111' }}, fmt(r.betrag))
-      )),
-      offeneRechnungen.length > 3 ? h('div', { style:{ fontSize:'12px', color:'#aaa', marginTop:'6px', borderTop:'1px solid #eee', paddingTop:'6px' }}, `+ ${offeneRechnungen.length-3} weitere`) : null
-    ));
-  }
-
-  wrap.append(steuerBox);
-  return wrap;
-}
-
-function renderJobs(currentJobs, cur, selectedMonth) {
-  const wrap = h('div', { style:{ display:'flex', flexDirection:'column', gap: isMobile ? '10px' : '8px' }});
-  wrap.append(h('div', { style:{ fontSize:'16px', color:'#888888', marginBottom:'2px' }},
-    currentJobs.length === 0 ? `Noch keine Jobs im ${MONATE_LANG[selectedMonth]}` : `${currentJobs.length} Jobs · ${fmt(cur.bestNetto)} bestätigt · ${fmt(cur.offenNetto)} offen`
-  ));
-
-  currentJobs.forEach(job => {
-    const statusColor = job.status==='bestaetigt'?'#00C853':job.status==='offen'?'#F5A800':'#ffffff';
-    const card = h('div', { style:{ background:'#ffffff', border:`1px solid ${statusColor}15`, borderRadius:'10px', padding:'10px 12px' }});
-    const row1 = h('div', { style:{ display:'grid', gridTemplateColumns:'1fr 95px 105px 26px', gap:'6px', alignItems:'center', marginBottom:'4px' }});
-
-    const nameIn = h('input', { value: job.name, style:{ background:'transparent', border:'none', outline:'none', color:'#111', fontSize:'15px', minWidth:'0' }});
-    nameIn.addEventListener('input', e => { job.name = e.target.value; saveData(); });
-
-    const betragIn = h('input', { type:'number', value: job.betrag, style:{ background:'#ebebeb', border:'1px solid #ddd', borderRadius:'5px', padding:'3px 5px', color:'#111', fontSize:'15px', width:'100%', textAlign:'right', outline:'none' }});
-    betragIn.addEventListener('input', e => { job.betrag = parseFloat(e.target.value)||0; saveData(); render(); });
-
-    const statusSel = h('select', { style:{ background:'#ebebeb', border:'1px solid #ddd', borderRadius:'5px', padding:'4px', fontSize:'14px', fontFamily:'Inter,sans-serif', fontWeight:'700', cursor:'pointer', outline:'none', color:statusColor }},
-      h('option', { value:'bestaetigt' }, '✓ Bestätigt'),
-      h('option', { value:'offen' }, '◌ Offen'),
-      h('option', { value:'anfrage' }, '? Anfrage')
-    );
-    statusSel.value = job.status;
-    statusSel.addEventListener('change', e => { job.status = e.target.value; saveData(); render(); });
-
-    const delBtn = h('button', { style:{ background:'none', border:'none', cursor:'pointer', color:'#111', fontSize:'16px' }}, '×');
-    delBtn.addEventListener('click', () => { state.monthData[selectedMonth].jobs = state.monthData[selectedMonth].jobs.filter(j=>j.id!==job.id); saveData(); render(); });
-
-    row1.append(nameIn, h('div', { style:{ display:'flex', alignItems:'center', gap:'3px' }}, betragIn, h('span', { style:{ color:'#111', fontSize:'14px' }}, '€')), statusSel, delBtn);
-
-    // Produktionskosten
-    const prodRow = h('div', { style:{ display:'flex', alignItems:'center', gap:'6px', paddingTop:'6px', borderTop:'1px solid #eee' }});
-    const prodIn = h('input', { type:'number', value: job.prodKosten||'', placeholder:'Produktionskosten €', style:{ background:'#ebebeb', border:'1px solid #e0e0dc', borderRadius:'5px', padding:'2px 6px', color:'#E8000D', fontSize:'16px', width:'100px', textAlign:'right', outline:'none' }});
-    prodIn.addEventListener('input', e => { job.prodKosten = parseFloat(e.target.value)||0; saveData(); render(); });
-    prodRow.append(h('span', { style:{ fontSize:'14px', color:'#888888' }}, 'Prod.kosten:'), prodIn, h('span', { style:{ fontSize:'14px', color:'#888888' }}, '€'));
-    if ((job.prodKosten||0) > 0) prodRow.append(h('span', { style:{ fontSize:'14px', color:'#111', marginLeft:'auto' }}, 'Marge: ', h('span', { style:{ color:'#00C853', fontFamily:'Inter,sans-serif', fontWeight:'700' }}, fmt(job.betrag-(job.prodKosten||0)))));
-
-    card.append(row1, prodRow);
-    wrap.append(card);
-  });
-
-  // Neuer Job
-  const newCard = h('div', { style:{ background:'#ffffff', border:'1px dashed #ccc', borderRadius:'10px', padding:'12px' }});
-  newCard.append(h('div', { style:{ fontSize:'13px', textTransform:'uppercase', letterSpacing:'0.1em', color:'#111', marginBottom:'8px' }}, `+ Job eintragen für ${MONATE_LANG[selectedMonth]}`));
-  const nameIn = h('input', { placeholder:'Projektname / Kunde', style:{ background:'#ebebeb', border:'1px solid #ddd', borderRadius:'6px', padding:'8px 10px', color:'#111', fontSize:'15px', outline:'none', width:'100%', marginBottom:'8px' }});
-  const row2 = h('div', { style:{ display:'grid', gridTemplateColumns:'1fr 1fr', gap: isMobile ? '10px' : '8px', marginBottom:'8px' }});
-  const betragIn = h('input', { type:'number', placeholder:'Umsatz netto €', style:{ background:'#ebebeb', border:'1px solid #ddd', borderRadius:'6px', padding:'8px 10px', color:'#111', fontSize:'15px', outline:'none', width:'100%' }});
-  const prodIn = h('input', { type:'number', placeholder:'Produktionskosten € (optional)', style:{ background:'#ebebeb', border:'1px solid #e0e0dc', borderRadius:'6px', padding:'8px 10px', color:'#E8000D', fontSize:'15px', outline:'none', width:'100%' }});
-  const row3 = h('div', { style:{ display:'grid', gridTemplateColumns:'1fr 52px', gap: isMobile ? '10px' : '8px' }});
-  const statusSel = h('select', { style:{ background:'#ebebeb', border:'1px solid #ddd', borderRadius:'6px', padding:'8px 5px', color:'#111', fontSize:'14px', fontFamily:'Inter,sans-serif', outline:'none', cursor:'pointer' }},
-    h('option', { value:'bestaetigt' }, '✓ Bestätigt'),
-    h('option', { value:'offen' }, '◌ Offen'),
-    h('option', { value:'anfrage' }, '? Anfrage')
-  );
-  const addBtn = h('button', { style:{ background:'#F5A800', border:'none', borderRadius:'6px', cursor:'pointer', color:'#000', fontFamily:'Inter,sans-serif', fontWeight:'800', fontSize:'15px' }}, '+');
-  addBtn.addEventListener('click', () => {
-    if (!nameIn.value.trim()) return;
-    state.monthData[selectedMonth].jobs.push({ id: Date.now(), name: nameIn.value.trim(), betrag: parseFloat(betragIn.value)||0, prodKosten: parseFloat(prodIn.value)||0, status: statusSel.value });
-    saveData(); render();
-  });
-  row2.append(betragIn, prodIn);
-  row3.append(statusSel, addBtn);
-  newCard.append(nameIn, row2, row3);
-  wrap.append(newCard);
-  return wrap;
-}
-
-function renderRechnungen() {
-  const rechnungen = state.rechnungen;
-  const totalOffen = rechnungen.filter(r=>r.status==='offen').reduce((s,r)=>s+r.betrag,0);
-  const totalBezahlt = rechnungen.filter(r=>r.status==='bezahlt').reduce((s,r)=>s+r.betrag,0);
-  const wrap = h('div', { style:{ display:'flex', flexDirection:'column', gap:'12px' }});
-
-  // Übersicht
-  wrap.append(
-    h('div', { style:{ display:'grid', gridTemplateColumns:'1fr 1fr', gap:'10px' }},
-      h('div', { style:{ background:'#fff', border:'1px solid #e8000d18', borderRadius:'10px', padding:'16px 14px' }},
-        h('div', { style:{ fontSize:'13px', textTransform:'uppercase', letterSpacing:'0.06em', color:'#888', marginBottom:'6px' }}, 'Noch offen'),
-        h('div', { style:{ fontFamily:'Inter,sans-serif', fontWeight:'800', fontSize:'22px', color:'#E8000D' }}, fmt(totalOffen)),
-        h('div', { style:{ fontSize:'13px', color:'#aaa', marginTop:'4px' }}, `${rechnungen.filter(r=>r.status==='offen').length} Rechnungen`)
-      ),
-      h('div', { style:{ background:'#fff', border:'1px solid #00C85318', borderRadius:'10px', padding:'16px 14px' }},
-        h('div', { style:{ fontSize:'13px', textTransform:'uppercase', letterSpacing:'0.06em', color:'#888', marginBottom:'6px' }}, 'Bezahlt'),
-        h('div', { style:{ fontFamily:'Inter,sans-serif', fontWeight:'800', fontSize:'22px', color:'#00C853' }}, fmt(totalBezahlt)),
-        h('div', { style:{ fontSize:'13px', color:'#aaa', marginTop:'4px' }}, `${rechnungen.filter(r=>r.status==='bezahlt').length} Rechnungen`)
-      )
-    )
-  );
-
-  // Rechnungsliste
-  rechnungen.slice().reverse().forEach(r => {
-    const card = h('div', { style:{ background:'#fff', border:`1px solid ${r.status==='bezahlt'?'#00C85320':'#E8000D20'}`, borderRadius:'10px', padding:'14px' }});
-
-    const row1 = h('div', { style:{ display:'flex', justifyContent:'space-between', alignItems:'flex-start', marginBottom:'8px' }});
-    const nameIn = h('input', { value: r.name, placeholder:'Kunde / Beschreibung', style:{ background:'transparent', border:'none', outline:'none', color:'#111', fontSize:'15px', fontFamily:'Inter,sans-serif', fontWeight:'700', width:'100%' }});
-    nameIn.addEventListener('input', e => { r.name = e.target.value; saveRechnungen(); });
-
-    const betragWrap = h('div', { style:{ display:'flex', alignItems:'center', gap:'3px', flexShrink:'0', marginLeft:'10px' }});
-    const betragIn = h('input', { type:'number', value: r.betrag, style:{ background:'#f5f5f3', border:'1px solid #ddd', borderRadius:'6px', padding:'3px 6px', color:'#111', fontSize:'15px', fontFamily:'Inter,sans-serif', fontWeight:'800', outline:'none', width:'90px', textAlign:'right' }});
-    betragIn.addEventListener('input', e => { r.betrag = parseFloat(e.target.value)||0; saveRechnungen(); render(); });
-    betragWrap.append(betragIn, h('span', { style:{ color:'#888', fontSize:'13px' }}, '€'));
-    row1.append(nameIn, betragWrap);
-
-    const row2 = h('div', { style:{ display:'flex', justifyContent:'space-between', alignItems:'center' }});
-    const datumIn = h('input', { type:'date', value: r.datum||'', style:{ background:'transparent', border:'none', outline:'none', color:'#888', fontSize:'13px', cursor:'pointer' }});
-    datumIn.addEventListener('change', e => { r.datum = e.target.value; saveRechnungen(); });
-
-    const rightRow = h('div', { style:{ display:'flex', alignItems:'center', gap:'8px' }});
-
-    // Toggle bezahlt
-    const toggle = h('div', { style:{ display:'flex', alignItems:'center', gap:'6px', cursor:'pointer' },
-      onClick: () => { r.status = r.status==='bezahlt'?'offen':'bezahlt'; saveRechnungen(); render(); }},
-      h('div', { style:{ width:'36px', height:'20px', borderRadius:'99px', background: r.status==='bezahlt'?'#00C853':'#ddd', position:'relative', transition:'background .2s' }},
-        h('div', { style:{ position:'absolute', top:'3px', left: r.status==='bezahlt'?'19px':'3px', width:'14px', height:'14px', borderRadius:'50%', background:'#fff', transition:'left .2s' }})
-      ),
-      h('span', { style:{ fontSize:'13px', color: r.status==='bezahlt'?'#00C853':'#E8000D', fontFamily:'Inter,sans-serif', fontWeight:'700' }}, r.status==='bezahlt'?'Bezahlt':'Offen')
-    );
-
-    const delBtn = h('button', { style:{ background:'none', border:'none', cursor:'pointer', color:'#ccc', fontSize:'18px' }}, '×');
-    delBtn.addEventListener('click', () => { state.rechnungen = state.rechnungen.filter(x=>x.id!==r.id); saveRechnungen(); render(); });
-
-    rightRow.append(toggle, delBtn);
-    row2.append(datumIn, rightRow);
-    card.append(row1, row2);
-    wrap.append(card);
-  });
-
-  // Neue Rechnung
-  const newCard = h('div', { style:{ background:'#f0f0ee', border:'1px dashed #ccc', borderRadius:'10px', padding:'14px' }});
-  newCard.append(h('div', { style:{ fontSize:'13px', textTransform:'uppercase', letterSpacing:'0.06em', color:'#888', marginBottom:'10px' }}, '+ Neue Rechnung'));
-  const newName = h('input', { placeholder:'Kunde / Beschreibung', style:{ background:'#fff', border:'1px solid #ddd', borderRadius:'6px', padding:'8px 10px', color:'#111', fontSize:'15px', outline:'none', width:'100%', marginBottom:'8px' }});
-  const row2 = h('div', { style:{ display:'grid', gridTemplateColumns:'1fr 1fr 50px', gap:'8px', marginBottom:'8px' }});
-  const newBetrag = h('input', { type:'number', placeholder:'Betrag €', style:{ background:'#fff', border:'1px solid #ddd', borderRadius:'6px', padding:'8px 10px', color:'#111', fontSize:'15px', outline:'none' }});
-  const newDatum = h('input', { type:'date', style:{ background:'#fff', border:'1px solid #ddd', borderRadius:'6px', padding:'8px 10px', color:'#111', fontSize:'13px', outline:'none' }});
-  const addBtn = h('button', { style:{ background:'#F5A800', border:'none', borderRadius:'6px', cursor:'pointer', color:'#fff', fontFamily:'Inter,sans-serif', fontWeight:'800', fontSize:'18px' }}, '+');
-
-  let newIsBrutto = false;
-  const mwstCheck = h('input', { type:'checkbox', id:'mwst-check', style:{ width:'16px', height:'16px', cursor:'pointer', accentColor:'#111' }});
-  mwstCheck.addEventListener('change', e => { newIsBrutto = e.target.checked; });
-  const switchRow = h('div', { style:{ display:'flex', alignItems:'center', gap:'8px', marginBottom:'8px' }},
-    mwstCheck,
-    h('label', { for:'mwst-check', style:{ fontSize:'13px', color:'#888', cursor:'pointer' }}, 'zzgl. 19% MwSt. (Netto-Eingabe → Brutto wird berechnet)')
-  );
-
-  addBtn.addEventListener('click', () => {
-    if (!newName.value.trim()) return;
-    const eingabe = parseFloat(newBetrag.value)||0;
-    const betrag = newIsBrutto ? eingabe * 1.19 : eingabe;
-    state.rechnungen.push({ id: Date.now(), name: newName.value.trim(), betrag, bruttoEingabe: newIsBrutto ? eingabe : null, datum: newDatum.value, status: 'offen' });
-    newName.value=''; newBetrag.value=''; newDatum.value=''; newIsBrutto=false;
-    saveRechnungen(); render();
-  });
-  row2.append(newBetrag, newDatum, addBtn);
-  newCard.append(newName, switchRow, row2);
-  wrap.append(newCard);
-  return wrap;
-}
-
-async function saveRechnungen() {
-  try {
-    await sbUpsertOn('fp_settings', 'user_id', {
-      user_id: USER_ID, ziel: state.ziel, steuersatz: state.steuersatz,
-      kosten_betrieb: state.kostenBetrieb, kosten_privat: state.kostenPrivat,
-      rechnungen: state.rechnungen, updated_at: new Date().toISOString()
-    });
-  } catch(e) { console.error('Save rechnungen error:', e); }
-}
-
-function renderKosten(kb, kp) {
-  const wrap = h('div', { style:{ display:'flex', flexDirection:'column', gap:'14px' }});
-
-  const totalAll = [...kb,...kp].reduce((s,i)=>s+i.betrag,0);
-  wrap.append(h('div', { style:{ background:'#ffffff', border:'1px solid #e0e0dc', borderRadius:'10px', padding: isMobile ? '14px 16px' : '12px 14px' }},
-    h('div', { style:{ display:'flex', justifyContent:'space-between', alignItems:'center' }},
-      h('div', {},
-        h('div', { style:{ fontSize:'13px', textTransform:'uppercase', letterSpacing:'0.1em', color:'#111' }}, 'Fixkosten gesamt / Monat'),
-        h('div', { style:{ fontSize:'14px', color:'#777777', marginTop:'2px' }}, 'Gilt automatisch für alle Monate')
-      ),
-      h('span', { style:{ fontFamily:'Inter,sans-serif', fontWeight:'800', fontSize:'16px', color:'#111' }}, fmt(totalAll))
-    )
-  ));
-
-  wrap.append(makeKostenBlock('Betriebliche Kosten', kb, '#111', items => { state.kostenBetrieb = items; saveData(); render(); }, true));
-
-  // MwSt summary
-  const totalB = kb.reduce((s,i)=>s+i.betrag,0);
-  const mwstB = totalB - totalB/1.19;
-  wrap.append(h('div', { style:{ background:'#f0f0ee', border:'1px solid #ffffff15', borderRadius:'10px', padding: isMobile ? '14px 16px' : '12px 14px' }},
-    h('div', { style:{ fontSize:'13px', textTransform:'uppercase', letterSpacing:'0.1em', color:'#111', marginBottom:'8px' }}, 'Vorsteuer betriebliche Kosten (19%)'),
-    ...[
-      { label:'Brutto (was du zahlst)', val:fmt(totalB), color:'#111' },
-      { label:'Netto', val:fmt(totalB/1.19), color:'#111' },
-      { label:'MwSt. / Vorsteuer', val:fmt(mwstB), color:'#111' },
-    ].map(row => h('div', { style:{ display:'flex', justifyContent:'space-between', marginBottom:'5px' }},
-      h('span', { style:{ fontSize:'15px', color:'#111' }}, row.label),
-      h('span', { style:{ fontFamily:'Inter,sans-serif', fontWeight:'700', fontSize:'15px', color:row.color }}, row.val)
-    )),
-    h('div', { style:{ marginTop:'8px', paddingTop:'8px', borderTop:'1px solid #eee', fontSize:'14px', color:'#111' }}, `Diese ${fmt(mwstB)} kannst du als Vorsteuer zurückfordern.`)
-  ));
-
-  wrap.append(makeKostenBlock('Private Lebenshaltung', kp, '#111', items => { state.kostenPrivat = items; saveData(); render(); }, false));
-
-  // Sonderzahlungen
-  const sonder = state.monthData[state.selectedMonth].sonderzahlungen || [];
-  const totalSonder = sonder.reduce((s,i)=>s+i.betrag,0);
-  wrap.append(h('div', { style:{ background:'#fff', border:'1px solid #e0e0dc', borderRadius:'10px', overflow:'hidden' }},
-    h('div', { style:{ display:'flex', justifyContent:'space-between', alignItems:'center', padding:'12px 16px', borderBottom:'1px solid #eee' }},
-      h('span', { style:{ fontFamily:'Inter,sans-serif', fontWeight:'700', fontSize:'15px', letterSpacing:'0.08em', textTransform:'uppercase', color:'#111' }}, `Sonderzahlungen — ${MONATE_LANG[state.selectedMonth]}`),
-      h('span', { style:{ fontFamily:'Inter,sans-serif', fontWeight:'800', fontSize:'15px', color: totalSonder>0?'#E8000D':'#888' }}, totalSonder>0 ? `− ${fmt(totalSonder)}` : '0 €')
-    ),
-    h('div', { style:{ padding:'8px 14px 4px', fontSize:'13px', color:'#aaa' }}, 'Einmalige Ausgaben dieses Monats — Nachzahlungen, Anschaffungen etc.'),
-    ...sonder.map((item, idx) => {
-      const row = h('div', { style:{ display:'grid', gridTemplateColumns:'1fr 80px 28px', gap:'6px', padding:'6px 14px', borderBottom:'1px solid #eee', alignItems:'center' }});
-      const nameIn = h('input', { value: item.name, style:{ background:'transparent', border:'none', outline:'none', color:'#111', fontSize:'14px', width:'100%', fontFamily:'Inter,sans-serif' }});
-      nameIn.addEventListener('input', e => { item.name = e.target.value; saveData(); });
-      const betragIn = h('input', { type:'number', value: item.betrag, style:{ background:'#f5f5f3', border:'1px solid #ddd', borderRadius:'5px', padding:'3px 6px', color:'#111', fontSize:'14px', width:'100%', textAlign:'right', outline:'none' }});
-      betragIn.addEventListener('input', e => { item.betrag = parseFloat(e.target.value)||0; saveData(); render(); });
-      const del = h('button', { style:{ background:'none', border:'none', cursor:'pointer', color:'#aaa', fontSize:'15px' }}, '×');
-      del.addEventListener('click', () => { state.monthData[state.selectedMonth].sonderzahlungen.splice(idx,1); saveData(); render(); });
-      row.append(nameIn, betragIn, del);
-      return row;
-    }),
-    (() => {
-      const addWrap = h('div', { style:{ padding:'8px 14px' }});
-      const addRow = h('div', { style:{ display:'grid', gridTemplateColumns:'1fr 80px 28px', gap:'6px', alignItems:'center', marginBottom:'8px' }});
-      const newName = h('input', { placeholder:'+ Neue Sonderzahlung', style:{ background:'#f0f0ee', border:'1px dashed #ccc', borderRadius:'5px', padding:'4px 8px', color:'#111', fontSize:'13px', outline:'none', fontFamily:'Inter,sans-serif' }});
-      const newBetrag = h('input', { type:'number', placeholder:'0', style:{ background:'#f0f0ee', border:'1px dashed #ccc', borderRadius:'5px', padding:'4px 6px', color:'#111', fontSize:'13px', textAlign:'right', outline:'none' }});
-      const addBtn = h('button', { style:{ background:'#E8000D', border:'none', borderRadius:'5px', cursor:'pointer', color:'#fff', fontWeight:'800', fontSize:'14px', width:'28px', height:'28px', padding:'0' }}, '+');
-      addRow.append(newName, newBetrag, addBtn);
-      let newIsBrutto = false;
-      const chk = h('input', { type:'checkbox', style:{ width:'15px', height:'15px', cursor:'pointer', accentColor:'#111' }});
-      chk.addEventListener('change', e => { newIsBrutto = e.target.checked; });
-      const checkRow = h('div', { style:{ display:'flex', alignItems:'center', gap:'8px' }},
-        chk,
-        h('span', { style:{ fontSize:'12px', color:'#888' }}, 'zzgl. 19% MwSt.')
-      );
-      addBtn.addEventListener('click', () => {
-        if (!newName.value.trim()) return;
-        if (!state.monthData[state.selectedMonth].sonderzahlungen) state.monthData[state.selectedMonth].sonderzahlungen = [];
-        const eingabe = parseFloat(newBetrag.value)||0;
-        const betrag = newIsBrutto ? eingabe * 1.19 : eingabe;
-        state.monthData[state.selectedMonth].sonderzahlungen.push({ id: Date.now(), name: newName.value.trim(), betrag, isBrutto: newIsBrutto });
-        newName.value=''; newBetrag.value=''; newIsBrutto=false;
-        saveData(); render();
-      });
-      addWrap.append(addRow, checkRow);
-      return addWrap;
-    })()
-  ));
-
-  // Export / Import
-  wrap.append(h('div', { style:{ background:'#fff', border:'1px solid #e0e0dc', borderRadius:'10px', padding:'16px 14px' }},
-    h('div', { style:{ fontSize:'13px', textTransform:'uppercase', letterSpacing:'0.06em', color:'#888', marginBottom:'12px' }}, 'Datensicherung'),
-    h('div', { style:{ display:'grid', gridTemplateColumns:'1fr 1fr', gap:'10px' }},
-      h('button', { style:{ background:'#111', border:'none', borderRadius:'8px', cursor:'pointer', color:'#fff', fontFamily:'Inter,sans-serif', fontWeight:'700', fontSize:'14px', padding:'12px', textAlign:'center' },
-        onClick: () => exportData()
-      }, '⬇ Export JSON'),
-      h('label', { style:{ background:'#f5f5f3', border:'1px solid #ddd', borderRadius:'8px', cursor:'pointer', color:'#111', fontFamily:'Inter,sans-serif', fontWeight:'700', fontSize:'14px', padding:'12px', textAlign:'center', display:'block' }},
-        '⬆ Import JSON',
-        h('input', { type:'file', accept:'.json', style:{ display:'none' },
-          onChange: e => { if (e.target.files[0]) importData(e.target.files[0]); }
-        })
-      )
-    )
-  ));
-  return wrap;
-}
-
-function makeSwitch(isOn, onToggle) {
-  const sw = h('div', { style:{ cursor:'pointer', display:'flex', alignItems:'center', gap:'5px' },
-    onClick: onToggle },
-    h('div', { style:{ width:'32px', height:'18px', borderRadius:'99px', background: isOn?'#111':'#ddd', position:'relative', transition:'background .2s', flexShrink:'0' }},
-      h('div', { style:{ position:'absolute', top:'2px', left: isOn?'16px':'2px', width:'14px', height:'14px', borderRadius:'50%', background:'#fff', transition:'left .2s' }})
-    ),
-    h('span', { style:{ fontSize:'11px', color: isOn?'#111':'#aaa', fontWeight:'600', whiteSpace:'nowrap' }}, isOn?'Brutto':'Netto')
-  );
-  return sw;
-}
-
-function makeKostenBlock(titel, items, accent, onChange, showBrutto) {
-  const block = h('div', { style:{ background:'#ffffff', border:'1px solid #e0e0dc', borderRadius:'10px' }});
-  const totalAnzeige = items.reduce((s,i) => s + i.betrag, 0);
-  block.append(h('div', { style:{ display:'flex', justifyContent:'space-between', alignItems:'center', padding:'12px 16px', borderBottom:'1px solid #eee' }},
-    h('span', { style:{ fontFamily:'Inter,sans-serif', fontWeight:'700', fontSize:'15px', letterSpacing:'0.08em', textTransform:'uppercase', color:'#111' }}, titel),
-    h('span', { style:{ fontFamily:'Inter,sans-serif', fontWeight:'800', fontSize:'15px', color:'#111' }}, `${fmt(totalAnzeige)}/Mo`)
-  ));
-  items.forEach(item => {
-    const wrap = h('div', { style:{ borderBottom:'1px solid #eee' }});
-    const row = h('div', { style:{ display:'grid', gridTemplateColumns:'1fr 80px 28px', gap:'6px', padding:'6px 14px', alignItems:'center' }});
-    const nameIn = h('input', { value: item.name, style:{ background:'transparent', border:'none', outline:'none', color:'#111', fontSize:'15px', width:'100%' }});
-    nameIn.addEventListener('input', e => { item.name = e.target.value; onChange([...items]); });
-    const betragIn = h('input', { type:'number', value: item.betrag, style:{ background:'#e5e5e5', border:'1px solid #ddd', borderRadius:'5px', padding:'3px 6px', color:'#111', fontSize:'15px', width:'100%', textAlign:'right', outline:'none' }});
-    betragIn.addEventListener('input', e => { item.betrag = parseFloat(e.target.value)||0; onChange([...items]); });
-    const del = h('button', { style:{ background:'none', border:'none', cursor:'pointer', color:'#aaa', fontSize:'15px' }}, '×');
-    del.addEventListener('click', () => onChange(items.filter(i=>i.id!==item.id)));
-    row.append(nameIn, betragIn, del);
-    wrap.append(row);
-    if (showBrutto && item.isBrutto) {
-      wrap.append(h('div', { style:{ padding:'2px 14px 6px', fontSize:'11px', color:'#aaa' }}, `Netto: ${fmt(item.betrag/1.19)}`));
+    const s = await sbGet('fp_settings', `user_id=eq.${USER_ID}`);
+    if (s) {
+      state.ziel = s.ziel ?? state.ziel; state.steuersatz = s.steuersatz ?? state.steuersatz;
+      if (s.kosten_betrieb?.length) state.kostenBetrieb = normKosten(s.kosten_betrieb, true);
+      if (s.kosten_privat?.length) state.kostenPrivat = normKosten(s.kosten_privat, false);
+      if (s.rechnungen?.length) state.rechnungen = s.rechnungen.map(normRechnung);
+      let ex = s.extra;
+      if (!ex || !Object.keys(ex).length) { try { ex = JSON.parse(lsGet('rf-extra', 'null')); } catch (e) { ex = null; } }
+      if (ex) {
+        state.hebesatz = ex.hebesatz ?? state.hebesatz; state.ustArt = ex.ustArt || state.ustArt;
+        state.ustModus = ex.ustModus || state.ustModus; state.ustPeriode = ex.ustPeriode || state.ustPeriode;
+        state.wiederkehrend = ex.wiederkehrend || []; state.steuerzahlungen = ex.steuerzahlungen || [];
+      }
+      if (!('extra' in s)) state.needsSql = true;
     }
-    block.append(wrap);
-  });
-  // Neue Zeile
-  const addWrap = h('div', { style:{ padding:'8px 14px' }});
-  const addRow = h('div', { style:{ display:'grid', gridTemplateColumns:'1fr 80px 28px', gap:'6px', alignItems:'center', marginBottom: showBrutto?'8px':'0' }});
-  const newName = h('input', { placeholder:'+ Neue Position', style:{ background:'#ebebeb', border:'1px dashed #ccc', borderRadius:'5px', padding:'4px 8px', color:'#111', fontSize:'14px', outline:'none' }});
-  const newBetrag = h('input', { type:'number', placeholder:'0', style:{ background:'#ebebeb', border:'1px dashed #ccc', borderRadius:'5px', padding:'4px 6px', color:'#111', fontSize:'14px', textAlign:'right', outline:'none' }});
-  const addBtn = h('button', { style:{ background:'#111', border:'none', borderRadius:'5px', cursor:'pointer', color:'#fff', fontWeight:'800', fontSize:'16px', width:'28px', height:'28px', padding:'0' }}, '+');
-  addRow.append(newName, newBetrag, addBtn);
-  addWrap.append(addRow);
+    await loadYearMonths(state.year);
+    state.loaded = true;
+    showSync('saved', 'Synchronisiert');
+  } catch (e) { showSync('error', 'Keine Verbindung'); }
+  render();
+}
 
-  let newIsBrutto = false;
-  if (showBrutto) {
-    const chk = h('input', { type:'checkbox', style:{ width:'15px', height:'15px', cursor:'pointer', accentColor:'#111' }});
-    chk.addEventListener('change', e => { newIsBrutto = e.target.checked; });
-    addWrap.append(h('div', { style:{ display:'flex', alignItems:'center', gap:'8px', marginTop:'6px' }},
-      chk,
-      h('span', { style:{ fontSize:'12px', color:'#888' }}, 'zzgl. 19% MwSt.')
-    ));
+async function setYearMonth(y, m) {
+  state.selectedMonth = m;
+  if (y !== state.year) {
+    state.year = y; state.monthData = emptyMonths(); state.yearOk = false;
+    render(); showSync('saving', 'Lädt…');
+    try { await loadYearMonths(y); showSync('saved', 'Synchronisiert'); } catch (e) { showSync('error', 'Keine Verbindung'); }
   }
+  render();
+}
+function stepMonth(d) {
+  let y = state.year, m = state.selectedMonth + d;
+  if (m < 0) { m = 11; y--; } else if (m > 11) { m = 0; y++; }
+  return setYearMonth(y, m);
+}
 
-  addBtn.addEventListener('click', () => {
-    if (!newName.value.trim()) return;
-    const eingabe = parseFloat(newBetrag.value)||0;
-    const betrag = newIsBrutto ? eingabe * 1.19 : eingabe;
-    onChange([...items, { id: Date.now(), name: newName.value.trim(), betrag, isBrutto: newIsBrutto }]);
-    newName.value = ''; newBetrag.value = ''; newIsBrutto = false;
+// ───────── Kleine UI-Teile ─────────
+const kv = (k, v, cls = '', tipText) => h('div', { class: 'kv' }, h('span', { class: 'k' }, k, tipText ? tip(tipText) : null), h('span', { class: 'v ' + cls }, v));
+function stat(label, value, sub, o = {}) {
+  return h('div', { class: 'stat' },
+    h('div', { class: 'l' }, o.icon ? h('span', { class: 'chip ' + (o.chip || '') }, icon(o.icon, 17)) : null, label),
+    h('div', { class: 'v ' + (o.cls || '') }, value),
+    sub ? h('div', { class: 's' }, sub) : null);
+}
+const card = (cls, ...c) => h('div', { class: 'card ' + cls }, ...c);
+const statusBadge = s => s === 'bestaetigt' ? h('span', { class: 'badge green' }, icon('circle-check', 13), 'Bestätigt')
+  : s === 'offen' ? h('span', { class: 'badge warn' }, icon('clock', 13), 'Offen') : h('span', { class: 'badge' }, 'Anfrage');
+const payBadge = s => s === 'bezahlt' ? h('span', { class: 'badge green' }, icon('circle-check', 13), 'Bezahlt') : h('span', { class: 'badge warn' }, icon('clock', 13), 'Offen');
+const addBtn = (label, onClick) => h('button', { class: 'btn primary sm', onClick }, icon('plus', 16), label);
+const emptyState = t => h('div', { class: 'empty' }, t);
+const pctOf = (v, t) => t > 0 ? Math.min(100, Math.max(0, v / t * 100)) : 0;
+
+// ───────── Layout ─────────
+const NAV = [['dashboard', 'Übersicht', 'layout-dashboard'], ['jobs', 'Jobs', 'briefcase-business'], ['rechnungen', 'Rechnungen', 'receipt-text'], ['kosten', 'Kosten', 'wallet'], ['steuern', 'Steuern', 'landmark']];
+const TITLES = { dashboard: 'Übersicht', jobs: 'Jobs', rechnungen: 'Rechnungen', kosten: 'Kosten', steuern: 'Steuern', settings: 'Einstellungen' };
+function go(tab) { state.tab = tab; state.sbOpen = false; window.scrollTo(0, 0); render(); }
+
+function syncEl() { const e = h('span', {}); paintSync(e); return e; }
+
+function sidebar() {
+  const item = (id, label, ic) => h('button', { class: 'nav-item' + (state.tab === id ? ' active' : ''), title: label, 'aria-current': state.tab === id ? 'page' : null, onClick: () => go(id) }, icon(ic, 19), h('span', {}, label));
+  return h('aside', { class: 'sidebar' + (state.sbOpen ? ' open' : '') },
+    h('div', { class: 'brand' }, h('div', { class: 'logo' }, icon('trending-up', 18)), h('span', { class: 't' }, 'Romans Finanzen')),
+    ...NAV.map(n => item(...n)),
+    h('button', { class: 'sb-toggle', 'aria-label': 'Navigation ein-/ausklappen', onClick: () => { state.sbOpen = !state.sbOpen; render(); } }, icon(state.sbOpen ? 'chevron-left' : 'chevron-right', 18)),
+    h('div', { class: 'sb-spacer' }),
+    item('settings', 'Einstellungen', 'settings'),
+    h('div', { class: 'sb-foot' }, syncEl()));
+}
+function bottomNav() {
+  return h('nav', { class: 'bottomnav', 'aria-label': 'Hauptnavigation' },
+    ...NAV.map(([id, label, ic]) => h('button', { class: 'bn-item' + (state.tab === id ? ' active' : ''), onClick: () => go(id), 'aria-current': state.tab === id ? 'page' : null }, icon(ic, 22), h('span', {}, label))));
+}
+function monthNav(kind) {
+  if (kind === 'month') return h('div', { class: 'monthnav' },
+    h('button', { class: 'icon-btn sm', 'aria-label': 'Vorheriger Monat', onClick: () => stepMonth(-1) }, icon('chevron-left', 19)),
+    h('button', { class: 'label', onClick: openMonthPicker, 'aria-label': 'Monat wählen' }, icon('calendar-days', 17), `${MONATE_LANG[state.selectedMonth]} ${state.year}`),
+    h('button', { class: 'icon-btn sm', 'aria-label': 'Nächster Monat', onClick: () => stepMonth(1) }, icon('chevron-right', 19)));
+  if (kind === 'year') return h('div', { class: 'monthnav' },
+    h('button', { class: 'icon-btn sm', 'aria-label': 'Vorjahr', onClick: () => setYearMonth(state.year - 1, state.selectedMonth) }, icon('chevron-left', 19)),
+    h('div', { class: 'label', style: { minWidth: '110px' } }, icon('calendar-days', 17), String(state.year)),
+    h('button', { class: 'icon-btn sm', 'aria-label': 'Nächstes Jahr', onClick: () => setYearMonth(state.year + 1, state.selectedMonth) }, icon('chevron-right', 19)));
+  return null;
+}
+const NAVKIND = { dashboard: 'month', jobs: 'month', kosten: 'month', steuern: 'year' };
+
+function topbar() {
+  const kind = NAVKIND[state.tab];
+  const nav = monthNav(kind);
+  const desk = h('div', { class: 'topbar top-desktop' }, h('h1', {}, TITLES[state.tab]), h('div', { class: 'top-right' }, nav));
+  const mob = h('div', { class: 'top-mobile' },
+    h('div', { class: 'tm-row' }, h('h1', {}, state.tab === 'dashboard' ? 'Romans Finanzen' : TITLES[state.tab]),
+      h('div', { class: 'top-right', style: { gap: '4px' } }, syncEl(),
+        h('button', { class: 'icon-btn', 'aria-label': 'Einstellungen', onClick: () => go('settings') }, icon('settings', 21)))),
+    kind ? monthNav(kind) : null);
+  return [desk, mob];
+}
+
+const SQL_FIX = "alter table fp_settings add column if not exists extra jsonb default '{}'::jsonb;";
+function sqlBanner() {
+  if (!state.needsSql) return null;
+  return h('div', { class: 'banner', role: 'alert' }, icon('info', 18), h('div', {},
+    h('b', {}, 'Einmalige Datenbank-Anpassung nötig. '), 'Neue Daten (wiederkehrende Jobs, Steuerzahlungen, Einstellungen) werden erst gespeichert, wenn in Supabase unter „SQL Editor“ dieser Befehl ausgeführt wurde: ',
+    h('code', { style: { display: 'block', margin: '8px 0', fontSize: '12.5px', wordBreak: 'break-all' } }, SQL_FIX),
+    h('button', { class: 'btn secondary sm', onClick: () => { try { navigator.clipboard.writeText(SQL_FIX); toast('Kopiert'); } catch (e) { toast('Bitte manuell kopieren'); } } }, 'Befehl kopieren')));
+}
+
+function render() {
+  const app = $('#app');
+  const Y = calcYear();
+  let page;
+  switch (state.tab) {
+    case 'jobs': page = pageJobs(Y); break;
+    case 'rechnungen': page = pageRechnungen(); break;
+    case 'kosten': page = pageKosten(Y); break;
+    case 'steuern': page = pageSteuern(Y); break;
+    case 'settings': page = pageSettings(); break;
+    default: page = pageDashboard(Y);
+  }
+  const [desk, mob] = topbar();
+  app.replaceChildren(sidebar(), bottomNav(), h('main', { class: 'main' }, desk, mob, sqlBanner(), page));
+}
+
+// ───────── Dashboard ─────────
+function openInvSum(richtung) {
+  const l = state.rechnungen.filter(r => r.richtung === richtung && r.status === 'offen');
+  return { sum: sum(l, r => r.brutto), n: l.length };
+}
+function pageDashboard(Y) {
+  const x = Y.months[state.selectedMonth];
+  const p = pctOf(x.umsatz, state.ziel);
+  const fehl = Math.max(0, state.ziel - x.umsatz);
+  const hero = card('hero accent',
+    h('div', { class: 'label-s', style: { marginBottom: '10px' } }, 'Bestätigter Monatsumsatz (netto)'),
+    h('div', { style: { display: 'flex', alignItems: 'baseline', gap: '12px', flexWrap: 'wrap' } },
+      h('div', { class: 'big' }, eur(x.umsatz)), h('div', { class: 'goal' }, `von ${eur(state.ziel)} Ziel`)),
+    h('div', { class: 'progress', role: 'progressbar', 'aria-valuenow': Math.round(p), 'aria-valuemin': 0, 'aria-valuemax': 100 }, h('i', { style: { width: p + '%' } })),
+    h('div', { class: 'hero-meta' },
+      h('span', {}, h('b', {}, Math.round(p) + ' %'), ' erreicht'),
+      fehl > 0 ? h('span', {}, h('b', {}, eur(fehl)), ' bis zum Ziel') : h('span', { class: 'pos', style: { fontWeight: 600 } }, 'Ziel erreicht'),
+      h('span', {}, h('b', {}, String(x.conf.length)), x.conf.length === 1 ? ' bestätigter Job' : ' bestätigte Jobs')));
+
+  const kommt = openInvSum('aus'), muss = openInvSum('ein');
+  const invCard = (title, d, richtung, ic, chip) => h('button', { class: 'card' + (richtung === 'aus' ? ' accent' : ''), onClick: () => { state.rtab = richtung; go('rechnungen'); }, 'aria-label': title },
+    stat(title, eur(d.sum), `${d.n} offene ${d.n === 1 ? 'Rechnung' : 'Rechnungen'}`, { icon: ic, chip, cls: richtung === 'aus' && d.sum > 0 ? 'pos' : '' }));
+  const inv = h('div', { class: 'grid2' },
+    invCard('Kommt noch rein', kommt, 'aus', 'arrow-down-left', 'green'),
+    invCard('Muss noch raus', muss, 'ein', 'arrow-up-right', ''));
+
+  const detail = card('',
+    h('div', { class: 'card-head' }, h('div', { class: 'card-title' }, 'Dein Monat im Detail')),
+    kv('Bestätigter Nettoumsatz', eur(x.umsatz)),
+    kv('Betriebliche Fixkosten', '− ' + eur(x.fixB), '', klein() ? null : 'Netto, ohne abziehbare Vorsteuer.'),
+    kv('Produktionskosten', '− ' + eur(x.prodK)),
+    kv('Bezahlte Eingangsrechnungen', '− ' + eur(x.einAusgaben), '', 'Gezählt im Monat der Zahlung. Anschaffungen und bereits in Fixkosten erfasste Rechnungen sind ausgenommen.'),
+    x.sonderNetto > 0 ? kv('Sonderzahlungen', '− ' + eur(x.sonderNetto)) : null,
+    h('div', { class: 'kv sum' }, h('span', { class: 'k' }, h('span', { class: 'chip green' }, icon('trending-up', 16)), 'Betrieblicher Gewinn'), h('span', { class: 'v ' + (x.gewinn < 0 ? 'neg' : '') }, eur(x.gewinn))),
+    kv('Geschätzte Steuerrücklage', '− ' + eur(x.ruecklage), '', 'Schätzung auf Basis der Jahresprognose (Einkommen- und Gewerbesteuer). Details im Bereich Steuern.'),
+    kv('Private Fixkosten', '− ' + eur(x.fixP)),
+    h('div', { class: 'result' }, h('span', { class: 'k' }, 'Was voraussichtlich übrig bleibt'), h('span', { class: 'v ' + (x.uebrig < 0 ? 'neg' : 'pos') }, eur(x.uebrig))),
+    h('div', { class: 'note' }, icon('info', 15), 'Planungsergebnis auf Basis deiner Eingaben, nicht dein tatsächlicher Kontostand.'));
+
+  const potTotal = x.umsatz + x.offen + x.anfrage;
+  const pot = card('',
+    h('div', { class: 'card-head' }, h('div', { class: 'card-title' }, 'Auftragspotenzial')),
+    kv('Offene Jobs', `${eur(x.offen)}`, 'warnc'), kv('Anfragen', eur(x.anfrage)),
+    kv('Möglicher Zusatzumsatz', eur(x.offen + x.anfrage), '', `${x.offenJ.length + x.anfrageJ.length} Jobs noch nicht bestätigt`),
+    h('div', { class: 'kv sum' }, h('span', { class: 'k' }, 'Potenzieller Gesamtumsatz'), h('span', { class: 'v' }, eur(potTotal))),
+    h('div', { class: 'note' }, potTotal >= state.ziel ? 'Bei Bestätigung wäre das Monatsziel erreicht.' : `Selbst bei Bestätigung fehlen noch ${eur(state.ziel - potTotal)} zum Ziel.`));
+
+  return h('div', { class: 'stack' }, hero, inv, h('div', { class: 'cols2' }, detail, pot), yearChart(Y));
+}
+
+function yearChart(Y) {
+  const H = window.innerWidth < 768 ? 104 : 136;
+  const pots = state.showPot;
+  const maxV = Math.max(state.ziel, ...Y.months.map(m => m.umsatz + (pots ? m.offen + m.anfrage : 0)), 1) * 1.08;
+  const px = v => v > 0 ? Math.max(3, Math.round(v / maxV * H)) : 0;
+  const cols = Y.months.map((m, i) => {
+    const reached = m.umsatz >= state.ziel && state.ziel > 0;
+    const future = state.year > NOW_YEAR || (state.year === NOW_YEAR && i > NOW_MONTH);
+    const bars = [];
+    if (pots && (m.offen + m.anfrage) > 0) bars.push(h('div', { class: 'ybar pot', style: { height: px(m.offen + m.anfrage) + 'px' } }));
+    bars.push(h('div', { class: 'ybar ' + (m.umsatz > 0 ? 'conf' + (reached ? '' : ' part') : 'empty'), style: { height: (m.umsatz > 0 ? px(m.umsatz) : 3) + 'px' } }));
+    return h('div', { class: 'ycol' + (i === state.selectedMonth ? ' sel' : '') + (future ? ' future' : ''), role: 'button', tabindex: '0', 'aria-label': `${MONATE_LANG[i]}: ${eur(m.umsatz)}`, title: `${MONATE_LANG[i]}: ${eur(m.umsatz)}${pots && m.offen + m.anfrage > 0 ? ' (+' + eur(m.offen + m.anfrage) + ' Potenzial)' : ''}`,
+      onClick: () => setYearMonth(state.year, i), onKeydown: e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setYearMonth(state.year, i); } } },
+      h('div', { class: 'yplot' }, ...bars), h('div', { class: 'ylabel' }, MONATE[i]));
   });
-  block.append(addWrap);
-  return block;
+  const line = h('div', { class: 'yline', style: { bottom: (28 + Math.round(state.ziel / maxV * H)) + 'px' } });
+  return card('',
+    h('div', { class: 'card-head' },
+      h('div', { class: 'card-title' }, icon('chart-no-axes-column', 18), `Jahresübersicht ${state.year}`),
+      h('div', { style: { textAlign: 'right' } }, h('div', { class: 'label-s' }, 'Jahressumme (netto)'), h('div', { style: { fontWeight: 700, fontSize: '20px', letterSpacing: '-.02em' } }, eur(Y.umsatz)))),
+    h('div', { class: 'ychart', style: { '--H': H + 'px' } }, line, ...cols),
+    h('div', { class: 'ylegend' },
+      h('span', {}, h('i', { style: { background: 'var(--accent)' } }), 'Bestätigt'),
+      h('span', {}, h('i', { style: { background: 'var(--warn)', opacity: .6 } }), 'Potenzial (offen & Anfragen)'),
+      h('span', {}, h('i', { style: { background: 'transparent', border: '1px dashed var(--text2)' } }), `Monatsziel ${eur(state.ziel)}`),
+      h('button', { class: 'btn secondary sm', style: { marginLeft: 'auto' }, onClick: () => { state.showPot = !state.showPot; render(); } }, state.showPot ? 'Potenzial ausblenden' : 'Potenzial einblenden')));
 }
 
-async function loadMonthIfNeeded() {
+// ───────── Jobs ─────────
+function pageJobs(Y) {
+  const x = Y.months[state.selectedMonth];
+  const marge = x.umsatz - x.prodK;
+  const stats = h('div', { class: 'grid3' },
+    card('', stat('Bestätigt', eur(x.umsatz), `${x.conf.length} ${x.conf.length === 1 ? 'Job' : 'Jobs'}`, { icon: 'circle-check', chip: 'green' })),
+    card('', stat('Offen & Anfragen', eur(x.offen + x.anfrage), `${x.offenJ.length + x.anfrageJ.length} ${x.offenJ.length + x.anfrageJ.length === 1 ? 'Job' : 'Jobs'}`, { icon: 'clock', chip: 'warn' })),
+    card('', stat('Marge', eur(marge), x.umsatz > 0 ? `${Math.round(marge / x.umsatz * 100)} % vom Umsatz` : 'nach Produktionskosten', { icon: 'trending-up', chip: 'green' })));
+
+  const cols = 'minmax(0,1.7fr) minmax(0,1fr) 104px 104px 104px 124px 84px';
+  const rows = x.jobs.map(j => {
+    const mg = j.betrag - (j.prodKosten || 0);
+    return h('div', { class: 'trow', style: { '--cols': cols } },
+      h('div', { class: 'c-main' }, h('div', { class: 'name' }, j.serie ? h('span', { class: 'muted', title: 'Wiederkehrender Auftrag', style: { marginRight: '6px' } }, icon('repeat', 13)) : null, j.name || '—'), h('div', { class: 'sub m-only' }, j.kunde || '')),
+      h('div', { class: 'c-desk muted', style: { overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' } }, j.kunde || '–'),
+      h('div', { class: 'c-amt' }, eur(j.betrag)),
+      h('div', { class: 'c-desk c-num muted' }, j.prodKosten ? '− ' + eur(j.prodKosten) : '–'),
+      h('div', { class: 'c-desk c-num' }, eur(mg)),
+      h('div', { class: 'c-meta' }, statusBadge(j.status), j.prodKosten ? h('span', { class: 'sub m-only' }, `Marge ${eur(mg)}`) : null),
+      h('div', { class: 'c-act' },
+        iconBtn('pencil', 'Bearbeiten', () => j.serie ? openSerieForm(state.wiederkehrend.find(s => s.id === j.serieId)) : openJobForm(j)),
+        iconBtn('trash-2', 'Löschen', () => j.serie ? deleteSerie(state.wiederkehrend.find(s => s.id === j.serieId)) : deleteJob(j), 'danger')));
+  });
+  const list = card('',
+    h('div', { class: 'card-head' }, h('div', { class: 'card-title' }, `Jobs im ${MONATE_LANG[state.selectedMonth]}`), addBtn('Neuer Job', () => openJobForm())),
+    rows.length ? h('div', { class: 'tbl' },
+      h('div', { class: 'thead', style: { '--cols': cols } }, h('span', {}, 'Projekt'), h('span', {}, 'Kunde'), h('span', { style: { textAlign: 'right' } }, 'Netto'), h('span', { style: { textAlign: 'right' } }, 'Prod.-Kosten'), h('span', { style: { textAlign: 'right' } }, 'Marge'), h('span', {}, 'Status'), h('span', {})),
+      ...rows) : emptyState(`Noch keine Jobs im ${MONATE_LANG[state.selectedMonth]}.`));
+
+  const cols2 = 'minmax(0,1.7fr) 140px 120px 104px 84px';
+  const serie = card('',
+    h('div', { class: 'card-head' }, h('div', { class: 'card-title' }, icon('repeat', 17), 'Wiederkehrende Aufträge', tip('Monatliche oder quartalsweise Kundenverträge. Sie werden automatisch als bestätigter Umsatz in den passenden Monaten berücksichtigt.')), addBtn('Neu', () => openSerieForm())),
+    state.wiederkehrend.length ? h('div', { class: 'tbl' },
+      h('div', { class: 'thead', style: { '--cols': cols2 } }, h('span', {}, 'Auftrag'), h('span', {}, 'Rhythmus'), h('span', {}, 'Laufzeit'), h('span', { style: { textAlign: 'right' } }, 'Netto'), h('span', {})),
+      ...state.wiederkehrend.map(s => h('div', { class: 'trow', style: { '--cols': cols2 } },
+        h('div', { class: 'c-main' }, h('div', { class: 'name' }, s.name), h('div', { class: 'sub' }, s.kunde || '')),
+        h('div', { class: 'c-desk muted' }, s.intervall === 'quartal' ? 'Quartalsweise' : 'Monatlich'),
+        h('div', { class: 'c-desk muted' }, `ab ${fmtYm(s.start)}${s.ende ? ' bis ' + fmtYm(s.ende) : ''}`),
+        h('div', { class: 'c-amt' }, eur(s.betrag)),
+        h('div', { class: 'c-meta' }, h('span', { class: 'sub m-only' }, `${s.intervall === 'quartal' ? 'Quartalsweise' : 'Monatlich'} · ab ${fmtYm(s.start)}${s.ende ? ' bis ' + fmtYm(s.ende) : ''}`)),
+        h('div', { class: 'c-act' }, iconBtn('pencil', 'Bearbeiten', () => openSerieForm(s)), iconBtn('trash-2', 'Löschen', () => deleteSerie(s), 'danger')))))
+      : emptyState('Noch keine wiederkehrenden Aufträge.'));
+  return h('div', { class: 'stack' }, stats, list, serie);
+}
+const fmtYm = ym => ym ? `${MONATE[+ym.slice(5, 7) - 1]} ${ym.slice(0, 4)}` : '';
+const STATUS_OPTS = [{ v: 'bestaetigt', l: 'Bestätigt' }, { v: 'offen', l: 'Offen' }, { v: 'anfrage', l: 'Anfrage' }];
+
+function openJobForm(job) {
   const m = state.selectedMonth;
-  const yr = state.year;
-  if (state.monthData[m].loaded) return;
-  try {
-    const r = await fetch(`${SUPABASE_URL}/rest/v1/fp_month_data?user_id=eq.${USER_ID}&year=eq.${yr}&month=eq.${m}`, {
-      headers: { 'apikey': SUPABASE_KEY, 'Authorization': `Bearer ${SUPABASE_KEY}`, 'Content-Type': 'application/json' }
-    });
-    const d = await r.json();
-    if (yr !== state.year) return;
-    if (d[0]) state.monthData[m] = { month: m, jobs: d[0].jobs||[], sonderzahlungen: d[0].sonderzahlungen||[], loaded: true };
-    else state.monthData[m].loaded = true;
-    render();
-  } catch(e) {}
+  openForm({
+    title: job ? 'Job bearbeiten' : `Neuer Job · ${MONATE_LANG[m]} ${state.year}`,
+    values: job ? { name: job.name, kunde: job.kunde || '', betrag: job.betrag, prodKosten: job.prodKosten || '', status: job.status } : { name: '', kunde: '', betrag: '', prodKosten: '', status: 'bestaetigt' },
+    fields: [
+      { key: 'name', label: 'Projektname', required: true, placeholder: 'z. B. Imagefilm' },
+      { key: 'kunde', label: 'Kunde', placeholder: 'optional' },
+      { key: 'betrag', label: 'Umsatz netto (€)', type: 'number', half: true, required: true },
+      { key: 'prodKosten', label: 'Produktionskosten (€)', type: 'number', half: true, tip: 'Optional. Reduziert die Marge dieses Jobs.' },
+      { key: 'status', label: 'Status', type: 'seg', options: STATUS_OPTS.map(o => ({ v: o.v, l: o.l })) }
+    ],
+    preview: v => (v.betrag !== '' && v.prodKosten !== '' && v.prodKosten > 0) ? [['Marge', eur((+v.betrag || 0) - (+v.prodKosten || 0)), 'pos']] : [],
+    onDelete: job ? () => deleteJob(job) : null,
+    onSubmit: v => {
+      const data = { name: v.name.trim(), kunde: (v.kunde || '').trim(), betrag: +v.betrag || 0, prodKosten: +v.prodKosten || 0, status: v.status };
+      const arr = state.monthData[m].jobs;
+      if (job) { const t = arr.find(j => j.id === job.id); if (t) Object.assign(t, data); } else arr.push({ id: uid(), ...data });
+      persist({ month: m }); render();
+    }
+  });
+}
+async function deleteJob(job) {
+  if (!(await confirmDelete(`Der Job „${job.name}“`))) return;
+  const m = state.selectedMonth;
+  state.monthData[m].jobs = state.monthData[m].jobs.filter(j => j.id !== job.id);
+  persist({ month: m }); render();
+}
+function openSerieForm(s) {
+  const ymNow = ymOf(state.year, state.selectedMonth);
+  openForm({
+    title: s ? 'Wiederkehrenden Auftrag bearbeiten' : 'Neuer wiederkehrender Auftrag',
+    intro: 'Wird automatisch als bestätigter Umsatz in den passenden Monaten berücksichtigt.',
+    values: s ? { name: s.name, kunde: s.kunde || '', betrag: s.betrag, prodKosten: s.prodKosten || '', intervall: s.intervall, start: s.start, ende: s.ende || '' } : { name: '', kunde: '', betrag: '', prodKosten: '', intervall: 'monat', start: ymNow, ende: '' },
+    fields: [
+      { key: 'name', label: 'Bezeichnung', required: true, placeholder: 'z. B. Social-Media-Betreuung' },
+      { key: 'kunde', label: 'Kunde' },
+      { key: 'betrag', label: 'Netto pro Termin (€)', type: 'number', half: true, required: true },
+      { key: 'prodKosten', label: 'Produktionskosten (€)', type: 'number', half: true },
+      { key: 'intervall', label: 'Rhythmus', type: 'seg', options: [{ v: 'monat', l: 'Monatlich' }, { v: 'quartal', l: 'Quartalsweise' }] },
+      { key: 'start', label: 'Beginnt im', type: 'month', half: true, required: true },
+      { key: 'ende', label: 'Endet im (optional)', type: 'month', half: true }
+    ],
+    onDelete: s ? () => deleteSerie(s) : null,
+    onSubmit: v => {
+      const data = { name: v.name.trim(), kunde: (v.kunde || '').trim(), betrag: +v.betrag || 0, prodKosten: +v.prodKosten || 0, intervall: v.intervall, start: v.start, ende: v.ende || '' };
+      if (s) Object.assign(s, data); else state.wiederkehrend.push({ id: uid(), ...data });
+      persist({ settings: true }); render();
+    }
+  });
+}
+async function deleteSerie(s) {
+  const ymNow = ymOf(state.year, state.selectedMonth);
+  const prev = ymOf(state.selectedMonth === 0 ? state.year - 1 : state.year, (state.selectedMonth + 11) % 12);
+  const choice = await confirmDialog({
+    title: 'Wiederkehrenden Auftrag entfernen?', text: `„${s.name}“ – wie soll er entfernt werden?`,
+    actions: [{ label: `Ab ${fmtYm(ymNow)} beenden`, kind: 'secondary', value: 'end' }, { label: 'Komplett löschen', kind: 'danger', value: 'del' }]
+  });
+  if (!choice) return;
+  if (choice === 'end' && s.start <= prev) s.ende = prev; else state.wiederkehrend = state.wiederkehrend.filter(x => x.id !== s.id);
+  persist({ settings: true }); render();
 }
 
+// ───────── Rechnungen ─────────
+const MWST_OPTS = [{ v: 19, l: '19 % MwSt.' }, { v: 7, l: '7 % MwSt.' }, { v: 0, l: 'Ohne MwSt. / Kleinunternehmer' }];
+const BEHANDLUNG_OPTS = [{ v: 'ausgabe', l: 'Betriebsausgabe' }, { v: 'anschaffung', l: 'Anschaffung (Abschreibung separat)' }, { v: 'fixkosten', l: 'Bereits in Fixkosten erfasst' }];
+function invAmounts(v) {
+  const m = +v.mwst || 0, e = +v.eingabe || 0;
+  const netto = v.art === 'brutto' ? e / (1 + m / 100) : e;
+  const brutto = v.art === 'brutto' ? e : e * (1 + m / 100);
+  return { netto: round2(netto), brutto: round2(brutto), ust: round2(brutto - netto) };
+}
+function pageRechnungen() {
+  const ein = state.rtab === 'ein';
+  const all = state.rechnungen.filter(r => r.richtung === state.rtab);
+  const paidYear = r => +((r.bezahltAm || r.datum || '').slice(0, 4));
+  const shown = all.filter(r => r.status === 'offen' || paidYear(r) === state.year)
+    .sort((a, b) => (a.status === b.status ? 0 : a.status === 'offen' ? -1 : 1) || (b.datum || '').localeCompare(a.datum || ''));
+  const offen = all.filter(r => r.status === 'offen'), bezahlt = all.filter(r => r.status === 'bezahlt' && paidYear(r) === state.year);
+  const seg = h('div', { class: 'seg', role: 'tablist' },
+    h('button', { class: state.rtab === 'ein' ? 'on' : '', role: 'tab', onClick: () => { state.rtab = 'ein'; render(); } }, icon('arrow-up-right', 16), 'Eingang'),
+    h('button', { class: state.rtab === 'aus' ? 'on' : '', role: 'tab', onClick: () => { state.rtab = 'aus'; render(); } }, icon('arrow-down-left', 16), 'Ausgang'));
+  const stats = h('div', { class: 'grid3' },
+    card('', stat(ein ? 'Muss noch raus' : 'Kommt noch rein', eur(sum(offen, r => r.brutto)), `${offen.length} offen · netto ${eur(sum(offen, r => r.netto))}`, { icon: 'clock', chip: 'warn' })),
+    card('', stat(`Bezahlt ${state.year}`, eur(sum(bezahlt, r => r.brutto)), `${bezahlt.length} Rechnungen`, { icon: 'circle-check', chip: 'green' })),
+    card('', stat('Anzahl gesamt', String(all.length), ein ? 'Eingangsrechnungen' : 'Ausgangsrechnungen', { icon: ein ? 'arrow-up-right' : 'arrow-down-left' })));
+  const cols = '44px minmax(0,1.7fr) 104px 104px 104px 110px 84px';
+  const rows = shown.map(r => h('div', { class: 'trow has-check' + (r.status === 'bezahlt' ? ' off' : ''), style: { '--cols': cols } },
+    h('div', { class: 'c-chk check-wrap' }, h('button', { class: 'check' + (r.status === 'bezahlt' ? ' on' : ''), role: 'checkbox', 'aria-checked': String(r.status === 'bezahlt'), 'aria-label': 'Als bezahlt markieren', title: r.status === 'bezahlt' ? 'Als offen markieren' : 'Als bezahlt markieren', onClick: () => togglePaid(r) }, icon('check', 16))),
+    h('div', { class: 'c-main' }, h('div', { class: 'name' }, r.name || '—'), h('div', { class: 'sub m-only' }, `${fmtDate(r.datum)}${r.mwst ? ' · ' + r.mwst + ' % MwSt.' : ''}`)),
+    h('div', { class: 'c-desk muted c-num' }, fmtDate(r.datum)),
+    h('div', { class: 'c-desk muted c-num' }, eur2(r.netto)),
+    h('div', { class: 'c-amt' }, eur2(r.brutto)),
+    h('div', { class: 'c-meta' }, payBadge(r.status), r.status === 'bezahlt' && r.bezahltAm ? h('span', { class: 'sub m-only' }, 'am ' + fmtDate(r.bezahltAm)) : null),
+    h('div', { class: 'c-act' }, iconBtn('pencil', 'Bearbeiten', () => openInvoiceForm(r)), iconBtn('trash-2', 'Löschen', () => deleteInvoice(r), 'danger'))));
+  const list = card('',
+    h('div', { class: 'card-head' }, h('div', { class: 'card-title' }, ein ? 'Rechnungseingang' : 'Rechnungsausgang'), addBtn('Rechnung', () => openInvoiceForm())),
+    rows.length ? h('div', { class: 'tbl' },
+      h('div', { class: 'thead', style: { '--cols': cols } }, h('span', {}), h('span', {}, ein ? 'Dienstleister' : 'Kunde'), h('span', { style: { textAlign: 'right' } }, 'Datum'), h('span', { style: { textAlign: 'right' } }, 'Netto'), h('span', { style: { textAlign: 'right' } }, 'Brutto'), h('span', {}, 'Status'), h('span', {})),
+      ...rows) : emptyState(ein ? 'Keine Eingangsrechnungen.' : 'Keine Ausgangsrechnungen.'),
+    h('div', { class: 'note' }, icon('info', 15), `Offene Rechnungen bleiben monatsübergreifend sichtbar. Bezahlte werden für ${state.year} angezeigt.`));
+  return h('div', { class: 'stack' }, h('div', {}, seg), stats, list);
+}
+function togglePaid(r) {
+  if (r.status === 'offen') { r.status = 'bezahlt'; r.bezahltAm = todayISO(); } else { r.status = 'offen'; r.bezahltAm = ''; }
+  persist({ settings: true }); render();
+}
+function openInvoiceForm(r) {
+  const base = r ? { richtung: r.richtung, name: r.name, eingabe: r.netto, art: 'netto', mwst: r.mwst, datum: r.datum, status: r.status, bezahltAm: r.bezahltAm || todayISO(), vorsteuer: !!r.vorsteuer, behandlung: r.behandlung || 'ausgabe' }
+    : { richtung: state.rtab, name: '', eingabe: '', art: state.rtab === 'ein' ? 'brutto' : 'netto', mwst: klein() ? 0 : 19, datum: todayISO(), status: 'offen', bezahltAm: todayISO(), vorsteuer: !klein(), behandlung: 'ausgabe' };
+  const isEin = v => v.richtung === 'ein';
+  openForm({
+    title: r ? 'Rechnung bearbeiten' : 'Neue Rechnung',
+    values: base,
+    fields: [
+      { key: 'richtung', label: 'Art', type: 'seg', options: [{ v: 'aus', l: 'Ausgang' }, { v: 'ein', l: 'Eingang' }], hint: 'Ausgang: Rechnung an einen Kunden · Eingang: Rechnung von einem Dienstleister' },
+      { key: 'name', label: v => isEin(v) ? 'Dienstleister' : 'Kunde', required: true, placeholder: 'Name oder Beschreibung' },
+      { key: 'eingabe', label: 'Rechnungsbetrag (€)', type: 'number', half: true, required: true },
+      { key: 'art', label: 'Eingabe als', type: 'select', half: true, options: [{ v: 'netto', l: 'Netto' }, { v: 'brutto', l: 'Brutto' }] },
+      { key: 'mwst', label: 'Mehrwertsteuer', type: 'select', options: MWST_OPTS },
+      { key: 'datum', label: 'Rechnungsdatum', type: 'date', half: true, required: true },
+      { key: 'status', label: 'Status', type: 'select', half: true, options: [{ v: 'offen', l: 'Offen' }, { v: 'bezahlt', l: 'Bezahlt' }] },
+      { key: 'bezahltAm', label: 'Bezahlt am', type: 'date', show: v => v.status === 'bezahlt', hint: 'Bei Eingangsrechnungen zählt dieser Monat als Ausgabe.' },
+      { key: 'vorsteuer', label: 'Vorsteuer abzugsfähig', type: 'checkbox', show: v => isEin(v) && +v.mwst > 0 && !klein() },
+      { key: 'behandlung', label: 'Behandlung im Gewinn', type: 'select', show: v => isEin(v), options: BEHANDLUNG_OPTS, tip: 'Anschaffungen mindern den Gewinn nicht sofort (Abschreibung). Bereits in Fixkosten erfasste Ausgaben werden nicht doppelt gezählt.' }
+    ],
+    preview: v => {
+      const a = invAmounts(v); if (!(+v.eingabe)) return [];
+      const rows = [['Nettobetrag', eur2(a.netto)], [isEin(v) ? 'Vorsteuer' : 'Umsatzsteuer', eur2(a.ust)], ['Bruttobetrag', eur2(a.brutto)]];
+      if (isEin(v) && v.status === 'bezahlt' && v.behandlung === 'ausgabe') rows.push(['Betriebsausgabe im Zahlungsmonat', eur2(expenseOf(a.brutto, v.mwst, v.vorsteuer)), 'neg']);
+      return rows;
+    },
+    onDelete: r ? () => deleteInvoice(r) : null,
+    onSubmit: v => {
+      const a = invAmounts(v);
+      const data = { richtung: v.richtung, name: v.name.trim(), netto: a.netto, mwst: +v.mwst || 0, brutto: a.brutto, ust: a.ust, vorsteuer: isEin(v) && +v.mwst > 0 && !!v.vorsteuer && !klein(),
+        behandlung: isEin(v) ? v.behandlung : 'ausgabe', datum: v.datum, status: v.status, bezahltAm: v.status === 'bezahlt' ? (v.bezahltAm || todayISO()) : '' };
+      if (r) Object.assign(r, data); else state.rechnungen.push({ id: uid(), ...data });
+      state.rtab = v.richtung;
+      persist({ settings: true }); render();
+    }
+  });
+}
+async function deleteInvoice(r) {
+  if (!(await confirmDelete(`Die Rechnung „${r.name}“`))) return;
+  state.rechnungen = state.rechnungen.filter(x => x.id !== r.id);
+  persist({ settings: true }); render();
+}
+
+// ───────── Kosten ─────────
+function pageKosten(Y) {
+  const x = Y.months[state.selectedMonth];
+  const stats = h('div', { class: 'grid3' },
+    card('', stat('Fixkosten gesamt / Monat', eur(x.fixBBrutto + x.fixP), `${MONATE_LANG[state.selectedMonth]} ${state.year}`, { icon: 'wallet' })),
+    card('', stat('Betrieblich', eur(x.fixBBrutto), klein() ? 'brutto' : `netto ${eur(x.fixB)} · Vorsteuer ${eur(x.fixBVor)}`, { icon: 'briefcase-business' })),
+    card('', stat('Privat', eur(x.fixP), 'mindert nicht den betrieblichen Gewinn', { icon: 'wallet' })));
+  return h('div', { class: 'stack' }, stats,
+    h('div', { class: 'cols2', style: { gridTemplateColumns: undefined } }, costBlock('Betriebliche Fixkosten', 'kostenBetrieb', true), costBlock('Private Fixkosten', 'kostenPrivat', false)),
+    sonderBlock(x));
+}
+function costBlock(title, key, betr) {
+  const ymv = ymOf(state.year, state.selectedMonth);
+  const items = state[key];
+  const cols = betr ? 'minmax(0,1.6fr) 86px 112px 84px' : 'minmax(0,1.6fr) 112px 84px';
+  const total = sum(items, it => amountAt(it, ymv));
+  const rows = items.map(it => {
+    const a = amountAt(it, ymv);
+    const gueltig = it.verlauf.filter(v => v.ab <= ymv).sort((p, q) => q.ab.localeCompare(p.ab))[0];
+    const sub = [betr && it.mwst ? `inkl. ${it.mwst} % MwSt.` : null, gueltig && gueltig.ab !== '2000-01' ? `gilt ab ${fmtYm(gueltig.ab)}` : null, a === 0 ? 'in diesem Monat nicht aktiv' : null].filter(Boolean).join(' · ');
+    return h('div', { class: 'trow compact' + (a === 0 ? ' off' : ''), style: { '--cols': cols } },
+      h('div', { class: 'c-main' }, h('div', { class: 'name' }, it.name), h('div', { class: 'sub' }, sub)),
+      betr ? h('div', { class: 'c-desk muted c-num' }, it.mwst ? it.mwst + ' %' : '–') : null,
+      h('div', { class: 'c-amt' }, eur2(a)),
+      h('div', { class: 'c-act' }, iconBtn('pencil', 'Bearbeiten', () => openKostenForm(key, betr, it)), iconBtn('trash-2', 'Löschen', () => deleteKosten(key, it), 'danger')));
+  });
+  return card('',
+    h('div', { class: 'card-head' }, h('div', { class: 'card-title' }, title), addBtn('Position', () => openKostenForm(key, betr))),
+    items.length ? h('div', { class: 'tbl' }, ...rows) : emptyState('Noch keine Positionen.'),
+    h('div', { class: 'kv sum' }, h('span', { class: 'k' }, 'Summe pro Monat'), h('span', { class: 'v' }, eur2(total))));
+}
+function openKostenForm(key, betr, item) {
+  const ymNow = ymOf(state.year, state.selectedMonth);
+  const cur = item ? (amountAt(item, ymNow) || latestAmount(item)) : '';
+  openForm({
+    title: item ? 'Fixkosten bearbeiten' : (betr ? 'Neue betriebliche Fixkosten' : 'Neue private Fixkosten'),
+    values: { name: item ? item.name : '', eingabe: cur, art: 'brutto', mwst: item ? item.mwst : (betr && !klein() ? 19 : 0), ab: ymNow },
+    fields: [
+      { key: 'name', label: 'Bezeichnung', required: true },
+      { key: 'eingabe', label: 'Monatlicher Betrag (€)', type: 'number', required: true, half: betr },
+      { key: 'art', label: 'Eingabe als', type: 'select', half: true, show: () => betr, options: [{ v: 'brutto', l: 'Brutto' }, { v: 'netto', l: 'Netto' }] },
+      { key: 'mwst', label: 'Mehrwertsteuer', type: 'select', show: () => betr, options: MWST_OPTS },
+      { key: 'ab', label: 'Gilt ab', type: 'month', required: true, hint: 'Frühere Monate bleiben unverändert. Eine Änderung gilt ab diesem Monat.' }
+    ],
+    preview: betr ? v => {
+      if (!(+v.eingabe)) return [];
+      const m = +v.mwst || 0, b = v.art === 'netto' ? v.eingabe * (1 + m / 100) : v.eingabe;
+      return [['Netto', eur2(nettoOf(b, m))], ['Vorsteuer', eur2(b - nettoOf(b, m))], ['Brutto', eur2(b)]];
+    } : null,
+    onDelete: item ? () => deleteKosten(key, item) : null,
+    onSubmit: v => {
+      const m = betr ? (+v.mwst || 0) : 0;
+      const brutto = round2(betr && v.art === 'netto' ? v.eingabe * (1 + m / 100) : +v.eingabe);
+      if (item) {
+        item.name = v.name.trim(); item.mwst = m;
+        item.verlauf = item.verlauf.filter(e => e.ab !== v.ab); item.verlauf.push({ ab: v.ab, betrag: brutto });
+      } else state[key].push({ id: uid(), name: v.name.trim(), mwst: m, verlauf: [{ ab: v.ab, betrag: brutto }] });
+      persist({ settings: true }); render();
+    }
+  });
+}
+async function deleteKosten(key, item) {
+  const ymNow = ymOf(state.year, state.selectedMonth);
+  const choice = await confirmDialog({
+    title: 'Fixkosten entfernen?', text: `„${item.name}“ – ab diesem Monat beenden lässt vergangene Monate unverändert. Komplett löschen entfernt die Position auch rückwirkend.`,
+    actions: [{ label: `Ab ${fmtYm(ymNow)} beenden`, kind: 'secondary', value: 'end' }, { label: 'Komplett löschen', kind: 'danger', value: 'del' }]
+  });
+  if (!choice) return;
+  if (choice === 'end') { item.verlauf = item.verlauf.filter(e => e.ab !== ymNow); item.verlauf.push({ ab: ymNow, betrag: 0 }); }
+  else state[key] = state[key].filter(i => i.id !== item.id);
+  persist({ settings: true }); render();
+}
+function sonderBlock(x) {
+  const m = state.selectedMonth;
+  const cols = 'minmax(0,1.6fr) 112px 84px';
+  return card('',
+    h('div', { class: 'card-head' }, h('div', { class: 'card-title' }, `Sonderzahlungen · ${MONATE_LANG[m]}`, tip('Einmalige betriebliche Ausgaben dieses Monats, z. B. Nachzahlungen oder Anschaffungen. Variable Ausgaben erfasst du besser über Rechnungseingang.')), addBtn('Sonderzahlung', () => openSonderForm())),
+    x.sonder.length ? h('div', { class: 'tbl' }, ...x.sonder.map(s => h('div', { class: 'trow compact', style: { '--cols': cols } },
+      h('div', { class: 'c-main' }, h('div', { class: 'name' }, s.name), s.isBrutto ? h('div', { class: 'sub' }, 'inkl. 19 % MwSt.') : null),
+      h('div', { class: 'c-amt' }, eur2(s.betrag)),
+      h('div', { class: 'c-act' }, iconBtn('pencil', 'Bearbeiten', () => openSonderForm(s)), iconBtn('trash-2', 'Löschen', () => deleteSonder(s), 'danger')))))
+      : emptyState('Keine Sonderzahlungen in diesem Monat.'));
+}
+function openSonderForm(s) {
+  const m = state.selectedMonth;
+  openForm({
+    title: s ? 'Sonderzahlung bearbeiten' : 'Neue Sonderzahlung',
+    values: { name: s ? s.name : '', eingabe: s ? (s.isBrutto ? round2(s.betrag / 1.19) : s.betrag) : '', mwst: s ? !!s.isBrutto : false },
+    fields: [
+      { key: 'name', label: 'Bezeichnung', required: true },
+      { key: 'eingabe', label: 'Betrag netto (€)', type: 'number', required: true },
+      { key: 'mwst', label: 'zzgl. 19 % MwSt.', type: 'checkbox' }
+    ],
+    preview: v => (+v.eingabe) ? [['Netto', eur2(+v.eingabe)], ['Brutto', eur2(v.mwst ? v.eingabe * 1.19 : +v.eingabe)]] : [],
+    onDelete: s ? () => deleteSonder(s) : null,
+    onSubmit: v => {
+      const betrag = round2(v.mwst ? v.eingabe * 1.19 : +v.eingabe);
+      const arr = state.monthData[m].sonderzahlungen;
+      if (s) { s.name = v.name.trim(); s.betrag = betrag; s.isBrutto = !!v.mwst; } else arr.push({ id: uid(), name: v.name.trim(), betrag, isBrutto: !!v.mwst });
+      persist({ month: m }); render();
+    }
+  });
+}
+async function deleteSonder(s) {
+  if (!(await confirmDelete(`Die Sonderzahlung „${s.name}“`))) return;
+  const m = state.selectedMonth;
+  state.monthData[m].sonderzahlungen = state.monthData[m].sonderzahlungen.filter(i => i.id !== s.id);
+  persist({ month: m }); render();
+}
+
+// ───────── Steuern ─────────
+const STEUERART = { est: 'Einkommensteuer', gewst: 'Gewerbesteuer', ust: 'Umsatzsteuer' };
+function pageSteuern(Y) {
+  const U = calcUst(Y);
+  const hint = h('div', { class: 'note', style: { marginTop: 0 } }, icon('info', 15), 'Alle Steuerwerte sind Schätzungen für die Finanzplanung und ersetzen keine Steuerberatung.');
+  const s1 = h('div', { class: 'grid3' },
+    card('accent', stat('Voraussichtlicher Jahresgewinn', eur(Y.gewinn), 'betrieblich, aus bestätigten Jobs', { icon: 'trending-up', chip: 'green', cls: Y.gewinn < 0 ? 'neg' : '' })),
+    card('', stat('Geschätzte Einkommensteuer', eur(Y.est), Y.anrechnung > 0 ? `${eur(Y.estBrutto)} abzgl. ${eur(Y.anrechnung)} GewSt-Anrechnung` : `Pauschal ${state.steuersatz} %`, { icon: 'landmark' })),
+    card('', stat('Geschätzte Gewerbesteuer', eur(Y.gewst), Y.gewerbeertrag <= GEWST_FREIBETRAG ? `unter Freibetrag (${eur(GEWST_FREIBETRAG)})` : `Hebesatz ${state.hebesatz} %`, { icon: 'landmark' })));
+  const s2 = h('div', { class: 'grid3' },
+    card('', stat('Bereits gezahlt', eur(Y.gezahlt), `Steuerjahr ${state.year}`, { icon: 'circle-check', chip: 'green' })),
+    card('', stat('Voraussichtlich noch offen', eur(Y.offen), `von ${eur(Y.total)} gesamt`, { icon: 'clock', chip: 'warn' })),
+    card('', stat('Empfohlene Rücklage / Monat', eur(Y.empf), Y.rest > 0 ? `für die verbleibenden ${Y.rest} Monate` : 'Jahr abgeschlossen', { icon: 'wallet' })));
+  const basis = card('',
+    h('div', { class: 'card-head' }, h('div', { class: 'card-title' }, 'Grundlage der Prognose')),
+    kv('Bestätigter Nettoumsatz (inkl. wiederkehrend)', eur(Y.umsatz)),
+    kv('Fixkosten, Produktion und Ausgaben', '− ' + eur(Y.umsatz - Y.gewinn)),
+    kv('Betrieblicher Jahresgewinn', eur(Y.gewinn)),
+    kv('Gewinn nach Steuern (Schätzung)', eur(Y.gewinn - Y.total)),
+    h('div', { class: 'note' }, icon('info', 15), Y.potential > 0 ? `Offene Jobs und Anfragen (${eur(Y.potential)}) sind nicht in der Prognose enthalten.` : 'Offene Jobs und Anfragen fließen nicht in die Prognose ein.'));
+
+  // Umsatzsteuer
+  const quartal = state.ustPeriode === 'quartal';
+  const groups = quartal ? [0, 1, 2, 3].map(q => ({ label: `Q${q + 1} ${state.year}`, idx: [q * 3, q * 3 + 1, q * 3 + 2] })) : MONATE_LANG.map((n, i) => ({ label: n, idx: [i] }));
+  const ucols = 'minmax(0,1.4fr) 1fr 1fr 1fr';
+  const tUst = sum(U, r => r.ust), tVor = sum(U, r => r.vor), tZahl = tUst - tVor;
+  const ust = card('',
+    h('div', { class: 'card-head' }, h('div', { class: 'card-title' }, 'Umsatzsteuer', tip(klein() ? 'Kleinunternehmer: keine Umsatzsteuer, kein Vorsteuerabzug.' : `Berechnet nach ${state.ustModus === 'ist' ? 'Ist-Versteuerung (nach Zahlungseingang)' : 'Soll-Versteuerung (nach Leistung)'}. Einstellbar unter Einstellungen.`)),
+      h('span', { class: 'badge' }, klein() ? 'Kleinunternehmer' : (state.ustModus === 'ist' ? 'Ist-Versteuerung' : 'Soll-Versteuerung'))),
+    klein() ? emptyState('Als Kleinunternehmer fällt keine Umsatzsteuer an.') : h('div', {},
+      h('div', { class: 'grid3', style: { marginBottom: '16px' } }, stat('Umsatzsteuer', eur(tUst)), stat('Abziehbare Vorsteuer', eur(tVor)), stat(tZahl >= 0 ? 'Voraussichtliche Zahllast' : 'Voraussichtliche Erstattung', eur(Math.abs(tZahl)), null, { cls: tZahl < 0 ? 'pos' : '' })),
+      h('div', { class: 'tbl' },
+        h('div', { class: 'thead keep', style: { '--cols': ucols } }, h('span', {}, quartal ? 'Quartal' : 'Monat'), h('span', { style: { textAlign: 'right' } }, 'USt'), h('span', { style: { textAlign: 'right' } }, 'Vorsteuer'), h('span', { style: { textAlign: 'right' } }, 'Zahllast')),
+        ...groups.map(g => {
+          const u = sum(g.idx, i => U[i].ust), v = sum(g.idx, i => U[i].vor), z = u - v;
+          return h('div', { class: 'trow plain', style: { '--cols': ucols } },
+            h('div', { class: 'name' }, g.label), h('div', { class: 'c-num' }, eur(u)), h('div', { class: 'c-num' }, eur(v)), h('div', { class: 'c-num', style: { fontWeight: 600 } }, (z < 0 ? '− ' : '') + eur(Math.abs(z))));
+        }))));
+
+  // Steuerzahlungen
+  const zl = state.steuerzahlungen.filter(z => +z.jahr === state.year).sort((a, b) => (b.datum || '').localeCompare(a.datum || ''));
+  const zcols = 'minmax(0,1.4fr) 120px 110px 84px';
+  const pay = card('',
+    h('div', { class: 'card-head' }, h('div', { class: 'card-title' }, `Steuerzahlungen ${state.year}`), addBtn('Zahlung', () => openSteuerForm())),
+    zl.length ? h('div', { class: 'tbl' }, ...zl.map(z => h('div', { class: 'trow compact', style: { '--cols': zcols } },
+      h('div', { class: 'c-main' }, h('div', { class: 'name' }, STEUERART[z.art] || z.art), h('div', { class: 'sub' }, `${fmtDate(z.datum)} · Steuerjahr ${z.jahr}`)),
+      h('div', { class: 'c-desk muted c-num' }, fmtDate(z.datum)),
+      h('div', { class: 'c-amt' }, eur2(z.betrag)),
+      h('div', { class: 'c-act' }, iconBtn('pencil', 'Bearbeiten', () => openSteuerForm(z)), iconBtn('trash-2', 'Löschen', () => deleteSteuer(z), 'danger')))))
+      : emptyState('Noch keine Steuerzahlungen erfasst.'));
+  return h('div', { class: 'stack' }, hint, s1, s2, h('div', { class: 'cols2' }, basis, pay), ust);
+}
+function openSteuerForm(z) {
+  openForm({
+    title: z ? 'Steuerzahlung bearbeiten' : 'Neue Steuerzahlung',
+    values: z ? { art: z.art, betrag: z.betrag, datum: z.datum, jahr: z.jahr } : { art: 'est', betrag: '', datum: todayISO(), jahr: state.year },
+    fields: [
+      { key: 'art', label: 'Steuerart', type: 'select', options: Object.entries(STEUERART).map(([v, l]) => ({ v, l })) },
+      { key: 'betrag', label: 'Betrag (€)', type: 'number', half: true, required: true },
+      { key: 'datum', label: 'Zahlungsdatum', type: 'date', half: true, required: true },
+      { key: 'jahr', label: 'Zugehöriges Steuerjahr', type: 'number', half: true, required: true, hint: 'Vorauszahlung oder Nachzahlung für dieses Jahr.' }
+    ],
+    onDelete: z ? () => deleteSteuer(z) : null,
+    onSubmit: v => {
+      const data = { art: v.art, betrag: +v.betrag, datum: v.datum, jahr: Math.round(+v.jahr) };
+      if (z) Object.assign(z, data); else state.steuerzahlungen.push({ id: uid(), ...data });
+      persist({ settings: true }); render();
+    }
+  });
+}
+async function deleteSteuer(z) {
+  if (!(await confirmDelete(`Die Steuerzahlung vom ${fmtDate(z.datum)}`))) return;
+  state.steuerzahlungen = state.steuerzahlungen.filter(x => x.id !== z.id);
+  persist({ settings: true }); render();
+}
+
+// ───────── Einstellungen ─────────
+function applyTheme() {
+  document.documentElement.dataset.theme = state.theme;
+  const meta = $('#theme-color'); if (meta) meta.setAttribute('content', state.theme === 'dark' ? '#0D0F11' : '#F4F5F7');
+  lsSet('rf-theme', state.theme);
+}
+function numField(label, value, onChange, o = {}) {
+  const inp = h('input', { class: 'input', type: 'number', inputmode: 'decimal', step: 'any', value: String(value) });
+  inp.addEventListener('change', () => { const v = parseFloat(inp.value); if (!isNaN(v)) { onChange(v); persist({ settings: true }); render(); } });
+  return h('div', { class: 'field' }, h('label', {}, label, o.tip ? tip(o.tip) : null), inp, o.hint ? h('div', { class: 'hint' }, o.hint) : null);
+}
+function segField(label, value, options, onChange, o = {}) {
+  return h('div', { class: 'field' }, h('div', { class: 'lbl' }, label, o.tip ? tip(o.tip) : null),
+    h('div', { class: 'seg' }, ...options.map(op => h('button', { class: value === op.v ? 'on' : '', onClick: () => { onChange(op.v); persist({ settings: true }); render(); } }, op.icon ? icon(op.icon, 16) : null, op.l))));
+}
+function pageSettings() {
+  const goals = card('', h('div', { class: 'card-head' }, h('div', { class: 'card-title' }, 'Ziele & Steuern')),
+    h('div', { class: 'form-grid' },
+      numField('Monatliches Umsatzziel (€ netto)', state.ziel, v => state.ziel = v),
+      numField('Pauschaler Einkommensteuersatz (%)', state.steuersatz, v => state.steuersatz = Math.min(60, Math.max(0, v)), { tip: 'Pauschale für die Planung. Er wird auf den betrieblichen Gewinn angewendet.' }),
+      numField('Gewerbesteuer-Hebesatz (%)', state.hebesatz, v => state.hebesatz = Math.max(0, v), { tip: 'Hebesatz deiner Gemeinde. Es gilt der Freibetrag von 24.500 € für Einzelunternehmen; die Gewerbesteuer wird anteilig auf die Einkommensteuer angerechnet.' })));
+  const ust = card('', h('div', { class: 'card-head' }, h('div', { class: 'card-title' }, 'Umsatzsteuer')),
+    h('div', { class: 'stack' },
+      segField('Besteuerungsart', state.ustArt, [{ v: 'regel', l: 'Regelbesteuerung' }, { v: 'klein', l: 'Kleinunternehmer' }], v => state.ustArt = v),
+      segField('Versteuerung', state.ustModus, [{ v: 'soll', l: 'Soll' }, { v: 'ist', l: 'Ist' }], v => state.ustModus = v, { tip: 'Soll: Umsatzsteuer entsteht mit der Leistung. Ist: erst mit Zahlungseingang (nur bei Genehmigung des Finanzamts).' }),
+      segField('Übersicht', state.ustPeriode, [{ v: 'monat', l: 'Monatlich' }, { v: 'quartal', l: 'Quartalsweise' }], v => state.ustPeriode = v)));
+  const look = card('', h('div', { class: 'card-head' }, h('div', { class: 'card-title' }, 'Darstellung')),
+    segField('Design', state.theme, [{ v: 'dark', l: 'Dark Mode', icon: 'moon' }, { v: 'light', l: 'Light Mode', icon: 'sun' }], v => { state.theme = v; applyTheme(); }));
+  // Theme hat kein persist nötig, segField ruft aber persist auf – harmlos.
+  const backup = card('', h('div', { class: 'card-head' }, h('div', { class: 'card-title' }, 'Datensicherung')),
+    h('div', { class: 'grid2' },
+      h('button', { class: 'btn secondary', onClick: exportData }, icon('download', 17), 'JSON-Export'),
+      h('label', { class: 'btn secondary', tabindex: '0' }, icon('upload', 17), 'JSON-Import', h('input', { type: 'file', accept: '.json,application/json', style: { display: 'none' }, onChange: e => { if (e.target.files[0]) importData(e.target.files[0]); e.target.value = ''; } }))),
+    h('div', { class: 'note' }, icon('info', 15), `Der Export enthält alle Einstellungen, Kosten, Rechnungen und die Monatsdaten für ${state.year}.`));
+  const sync = card('', h('div', { class: 'card-head' }, h('div', { class: 'card-title' }, 'Synchronisierung')),
+    h('div', { class: 'kv' }, h('span', { class: 'k' }, 'Status'), h('span', { class: 'v' }, syncEl())),
+    h('div', { class: 'kv' }, h('span', { class: 'k' }, 'Speicherung'), h('span', { class: 'v' }, 'Automatisch (Supabase)')),
+    h('button', { class: 'btn secondary', style: { marginTop: '12px' }, onClick: () => loadData() }, icon('cloud-check', 17), 'Jetzt neu laden'));
+  return h('div', { class: 'stack' }, h('div', { class: 'cols2', style: { gridTemplateColumns: undefined } }, h('div', { class: 'stack' }, goals, ust), h('div', { class: 'stack' }, look, backup, sync)));
+}
+
+// ───────── Export / Import ─────────
 function exportData() {
-  const data = {
-    exportDatum: new Date().toISOString(),
-    jahr: state.year,
-    ziel: state.ziel,
-    steuersatz: state.steuersatz,
-    kostenBetrieb: state.kostenBetrieb,
-    kostenPrivat: state.kostenPrivat,
-    rechnungen: state.rechnungen,
-    monthData: state.monthData,
-  };
-  const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = `romans-finanzen-backup-${state.year}-${new Date().toISOString().slice(0,10)}.json`;
-  a.click();
-  URL.revokeObjectURL(url);
+  const data = { version: 2, exportDatum: new Date().toISOString(), jahr: state.year, ziel: state.ziel, steuersatz: state.steuersatz, hebesatz: state.hebesatz,
+    ustArt: state.ustArt, ustModus: state.ustModus, ustPeriode: state.ustPeriode,
+    kostenBetrieb: serKosten(state.kostenBetrieb), kostenPrivat: serKosten(state.kostenPrivat), rechnungen: state.rechnungen.map(serRechnung),
+    wiederkehrend: state.wiederkehrend, steuerzahlungen: state.steuerzahlungen, monthData: state.monthData };
+  const url = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' }));
+  const a = h('a', { href: url, download: `romans-finanzen-backup-${state.year}-${todayISO()}.json` });
+  document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+async function importData(file) {
+  let data;
+  try { data = JSON.parse(await file.text()); } catch (e) { toast('Ungültige Datei'); return; }
+  const ok = await confirmDialog({ title: 'Backup importieren?', text: 'Vorhandene Einstellungen, Kosten und Rechnungen werden durch die Werte aus der Datei ersetzt. Monatsdaten werden für das Jahr der Datei überschrieben.', actions: [{ label: 'Importieren', kind: 'primary', value: true }] });
+  if (!ok) return;
+  if (data.ziel != null) state.ziel = data.ziel;
+  if (data.steuersatz != null) state.steuersatz = data.steuersatz;
+  if (data.hebesatz != null) state.hebesatz = data.hebesatz;
+  ['ustArt', 'ustModus', 'ustPeriode'].forEach(k => { if (data[k]) state[k] = data[k]; });
+  if (data.kostenBetrieb) state.kostenBetrieb = normKosten(data.kostenBetrieb, true);
+  if (data.kostenPrivat) state.kostenPrivat = normKosten(data.kostenPrivat, false);
+  if (data.rechnungen) state.rechnungen = data.rechnungen.map(normRechnung);
+  if (data.wiederkehrend) state.wiederkehrend = data.wiederkehrend;
+  if (data.steuerzahlungen) state.steuerzahlungen = data.steuerzahlungen;
+  await persist({ settings: true });
+  if (Array.isArray(data.monthData)) {
+    const y = data.jahr || state.year;
+    const fresh = emptyMonths();
+    data.monthData.forEach(m => { if (m && m.month >= 0 && m.month < 12) fresh[m.month] = { month: m.month, jobs: m.jobs || [], sonderzahlungen: m.sonderzahlungen || [] }; });
+    if (y === state.year) state.monthData = fresh;
+    for (let i = 0; i < 12; i++) {
+      if (fresh[i].jobs.length || fresh[i].sonderzahlungen.length || y === state.year) await sbUpsertOn('fp_month_data', 'user_id,year,month', { user_id: USER_ID, year: y, month: i, jobs: fresh[i].jobs, sonderzahlungen: fresh[i].sonderzahlungen, updated_at: new Date().toISOString() });
+    }
+  }
+  render(); toast('Import erfolgreich');
 }
 
-function importData(file) {
-  const reader = new FileReader();
-  reader.onload = e => {
-    try {
-      const data = JSON.parse(e.target.result);
-      if (data.ziel) state.ziel = data.ziel;
-      if (data.steuersatz) state.steuersatz = data.steuersatz;
-      if (data.kostenBetrieb) state.kostenBetrieb = data.kostenBetrieb;
-      if (data.kostenPrivat) state.kostenPrivat = data.kostenPrivat;
-      if (data.rechnungen) state.rechnungen = data.rechnungen;
-      if (data.monthData) state.monthData = data.monthData;
-      saveData();
-      render();
-      alert('Import erfolgreich ✓');
-    } catch(e) { alert('Fehler beim Import — ungültige Datei'); }
-  };
-  reader.readAsText(file);
-}
-
-// ── Init ──
+// ───────── Start ─────────
+applyTheme();
 loadData();
+
 </script>
 </body>
 </html>
